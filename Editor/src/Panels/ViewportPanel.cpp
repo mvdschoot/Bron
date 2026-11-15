@@ -72,7 +72,6 @@ void ViewportPanel::OnAttach() {
 	// Drawn in this order within each pass: the outline over the grid.
 	overlays_.push_back(CreateScope<GridOverlay>());
 	overlays_.push_back(CreateScope<SelectionOutlineOverlay>());
-	overlays_.push_back(CreateScope<DebugTextOverlay>());
 }
 
 void ViewportPanel::OnUpdate(const Timestep ts) {

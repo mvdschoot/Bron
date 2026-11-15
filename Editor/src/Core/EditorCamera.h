@@ -4,6 +4,8 @@
 
 namespace bron::editor {
 class PanelInput;
+
+
 /// The camera the editor viewport looks through: an orbit ("turntable") camera that
 /// always points at a focus point and is moved by changing the two angles and the
 /// distance around it, never by writing a position directly.

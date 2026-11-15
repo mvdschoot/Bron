@@ -15,9 +15,4 @@ public:
 	void DrawWorld(const OverlayContext& context) override;
 };
 
-/// A line of text in the corner, for trying out 2D drawing in the viewport.
-class DebugTextOverlay final : public ViewportOverlay {
-public:
-	void DrawScreen(const OverlayContext& context) override;
-};
 } // namespace bron::editor

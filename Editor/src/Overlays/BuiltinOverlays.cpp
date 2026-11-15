@@ -49,6 +49,4 @@ void SelectionOutlineOverlay::DrawWorld(const OverlayContext& context) {
 	if (!meshes.empty())
 		WorldRenderer::DrawOutline(*context.scene, context.view, meshes);
 }
-
-void DebugTextOverlay::DrawScreen(const OverlayContext& context) {}
 } // namespace bron::editor
