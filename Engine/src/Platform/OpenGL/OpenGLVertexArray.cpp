@@ -18,9 +18,21 @@ void OpenGLVertexArray::AddVertexBuffer(Ref<VertexBuffer> buffer) {
 
 	for (const BufferElement& el: layout.GetElements()) {
 		glEnableVertexAttribArray(vertex_buffer_index_);
-		glVertexAttribPointer(vertex_buffer_index_, el.GetComponentCount(), ShaderDataTypeToOpenGLType(el.type),
-							  el.normalized ? GL_TRUE : GL_FALSE, layout.GetStride(),
-							  reinterpret_cast<void*>(el.offset));
+		switch (el.type) {
+			case ShaderDataType::kInt:
+			case ShaderDataType::kInt2:
+			case ShaderDataType::kInt3:
+			case ShaderDataType::kInt4:
+			case ShaderDataType::kBool:
+				glVertexAttribIPointer(vertex_buffer_index_, el.GetComponentCount(),
+									   ShaderDataTypeToOpenGLType(el.type), layout.GetStride(),
+									   reinterpret_cast<void*>(el.offset));
+				break;
+			default:
+				glVertexAttribPointer(vertex_buffer_index_, el.GetComponentCount(), ShaderDataTypeToOpenGLType(el.type),
+									  el.normalized ? GL_TRUE : GL_FALSE, layout.GetStride(),
+									  reinterpret_cast<void*>(el.offset));
+		}
 		vertex_buffer_index_++;
 	}
 

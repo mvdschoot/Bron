@@ -29,6 +29,9 @@ public:
 	static void BeginScene(glm::vec2 target_size);
 	static void EndScene();
 
+	/// Set the Entity ID for subsequent draw calls.
+	static void SetEntityId(int id);
+
 	/// 'transform' places the unit square: (0, 0) to (1, 1) lands wherever it maps them.
 	static void DrawQuad(const glm::mat4& transform, const glm::vec4& color);
 	/// 'uv_rect' is the sampled region of the texture as {x, y, width, height} in UV space.

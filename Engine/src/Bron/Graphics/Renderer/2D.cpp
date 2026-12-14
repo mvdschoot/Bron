@@ -20,6 +20,7 @@ struct QuadVertex {
 	glm::vec4 color;
 	glm::vec2 tex_coord;
 	float tex_index;
+	int entity_id;
 };
 
 constexpr u32 kMaxQuads = 20000;
@@ -39,6 +40,8 @@ struct R2DData {
 	u32 texture_count = 1;
 
 	CameraView view;
+
+	int entity_id = -1;
 };
 
 R2DData render_data;
@@ -55,7 +58,8 @@ void R2D::Init() {
 	render_data.vertex_buffer->SetBufferLayout({{"a_Position", ShaderDataType::kFloat3},
 												{"a_Color", ShaderDataType::kFloat4},
 												{"a_TexCoord", ShaderDataType::kFloat2},
-												{"a_TexIndex", ShaderDataType::kFloat}});
+												{"a_TexIndex", ShaderDataType::kFloat},
+												{"a_EntityId", ShaderDataType::kInt}});
 
 	render_data.vertex_array = VertexArray::Create();
 	render_data.vertex_array->AddVertexBuffer(render_data.vertex_buffer);
@@ -89,11 +93,14 @@ void R2D::BeginScene(const CameraView& view) {
 	render_data.view = view;
 	render_data.vertices.clear();
 	render_data.texture_count = 1;
+	render_data.entity_id = -1;
 }
 
 void R2D::BeginScene(const glm::vec2 target_size) { BeginScene(Camera2D().View(target_size)); }
 
 void R2D::EndScene() { Flush(); }
+
+void R2D::SetEntityId(const int id) { render_data.entity_id = id; }
 
 void R2D::DrawQuad(const glm::mat4& transform, const glm::vec4& color) {
 	PushQuad(transform, color, 0.0f, {0.0f, 0.0f}, {1.0f, 1.0f});
@@ -180,10 +187,12 @@ void R2D::PushQuad(const glm::mat4& transform, const glm::vec4& color, const flo
 		Flush();
 
 	auto corner = [&](const float x, const float y) { return glm::vec3(transform * glm::vec4(x, y, 0.0f, 1.0f)); };
-	render_data.vertices.push_back({corner(0.0f, 0.0f), color, uv_min, texture_slot});
-	render_data.vertices.push_back({corner(1.0f, 0.0f), color, {uv_max.x, uv_min.y}, texture_slot});
-	render_data.vertices.push_back({corner(1.0f, 1.0f), color, uv_max, texture_slot});
-	render_data.vertices.push_back({corner(0.0f, 1.0f), color, {uv_min.x, uv_max.y}, texture_slot});
+	render_data.vertices.push_back({corner(0.0f, 0.0f), color, uv_min, texture_slot, render_data.entity_id});
+	render_data.vertices.push_back(
+			{corner(1.0f, 0.0f), color, {uv_max.x, uv_min.y}, texture_slot, render_data.entity_id});
+	render_data.vertices.push_back({corner(1.0f, 1.0f), color, uv_max, texture_slot, render_data.entity_id});
+	render_data.vertices.push_back(
+			{corner(0.0f, 1.0f), color, {uv_min.x, uv_max.y}, texture_slot, render_data.entity_id});
 }
 
 void R2D::Flush() {

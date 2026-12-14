@@ -12,6 +12,7 @@ namespace {
 // 'parent_rect' is in the space 'parent_transform' maps from - the parent's own, before
 // its scale and rotation - which is the space this entity's anchors are measured in.
 void DrawNode(Scene& scene, const entt::entity entity, const Box2D& parent_rect, const glm::mat4& parent_transform) {
+	R2D::SetEntityId(static_cast<int>(entity));
 	if (!scene.reg.get<VisibilityComponent>(entity).visible)
 		return;
 

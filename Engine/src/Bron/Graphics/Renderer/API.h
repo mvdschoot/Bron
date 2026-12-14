@@ -14,6 +14,7 @@
 namespace bron {
 class API {
 public:
+	virtual ~API() = default;
 	enum class DrawType { kTriangles, kLines };
 	enum class StencilFunction { kAlways, kNotEqual };
 
