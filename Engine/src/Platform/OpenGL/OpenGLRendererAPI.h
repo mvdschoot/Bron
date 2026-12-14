@@ -49,6 +49,7 @@ public:
 	void OnResize(float x, float y, float width, float height) override;
 
 	void EnableBlend() override;
+	void DisableBlend() override;
 	void EnableDepth() override;
 	void DisableDepth() override;
 
@@ -62,8 +63,6 @@ public:
 	void DrawIndexedStripLines(const Ref<VertexArray>& v_array, u32 count) override;
 
 private:
-	void SetDepthTest(bool enabled);
-
 	// Mirrors the GL defaults, so the first call of each actually reaches the driver.
 	bool blend_enabled_ = false;
 	bool depth_enabled_ = false;

@@ -58,7 +58,6 @@ EditorLayer::EditorLayer() {
 }
 
 void EditorLayer::OnAttach() {
-	Command::Init();
 	SceneRenderer::Init();
 	Command::ClearColor({0.0, 0.0, 0.0, 0.5});
 	GridRenderer::Init();
@@ -71,8 +70,8 @@ void EditorLayer::OnAttach() {
 	// there is an ImGui context to apply them to.
 	theme::Apply();
 
-	// The icons are textures, so they wait for the graphics context that Command::Init()
-	// above assumes; panels may draw one on their very first frame.
+	// The icons are textures, so they wait for the graphics context that the renderers
+	// above set up; panels may draw one on their very first frame.
 	icons::Init();
 
 	for (const auto& panel: ValuesIt(panels_))

@@ -36,7 +36,7 @@ void GridOverlay::DrawWorld(const OverlayContext& context) {
 	// depth of the floor it hits, which is what lets the world hide it.
 	Command::EnableBlend();
 	GridRenderer::Draw(context.view);
-	Command::EnableDepth();
+	Command::DisableBlend();
 }
 
 void SelectionOutlineOverlay::DrawWorld(const OverlayContext& context) {

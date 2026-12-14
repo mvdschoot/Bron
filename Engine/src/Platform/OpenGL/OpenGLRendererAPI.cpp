@@ -18,39 +18,39 @@ void OpenGLRendererAPI::OnResize(float x, float y, float width, float height) {
 	glViewport(x, y, width, height);
 }
 
-// Blending and depth are tracked apart from each other so an overlay pass can drop the
-// depth test on its own, and a blended pass can keep it.
-void OpenGLRendererAPI::SetDepthTest(const bool enabled) {
-	if (depth_enabled_ == enabled)
-		return;
-	depth_enabled_ = enabled;
-
-	if (enabled) {
-		glEnable(GL_DEPTH_TEST);
-		glDepthFunc(GL_LEQUAL);
-	} else {
-		glDisable(GL_DEPTH_TEST);
-	}
-}
-
+// Blending and the depth test are independent states, each cached on its own so a
+// redundant enable or disable skips the GL call. No function here changes the other one.
+// Blending is switched for draw buffer 0 only, the colour attachment. The spec says integer
+// attachments (the entity ids) are never blended, but some drivers (Intel) blend them anyway
+// and the ids come out wrong, so blending never reaches the other draw buffers at all.
 void OpenGLRendererAPI::EnableBlend() {
 	if (!blend_enabled_) {
 		blend_enabled_ = true;
-		glEnable(GL_BLEND);
+		glEnablei(GL_BLEND, 0);
 		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	}
 }
 
-void OpenGLRendererAPI::EnableDepth() {
+void OpenGLRendererAPI::DisableBlend() {
 	if (blend_enabled_) {
 		blend_enabled_ = false;
-		glDisable(GL_BLEND);
+		glDisablei(GL_BLEND, 0);
 	}
-
-	SetDepthTest(true);
 }
 
-void OpenGLRendererAPI::DisableDepth() { SetDepthTest(false); }
+void OpenGLRendererAPI::EnableDepth() {
+	if (!depth_enabled_) {
+		depth_enabled_ = true;
+		glEnable(GL_DEPTH_TEST);
+	}
+}
+
+void OpenGLRendererAPI::DisableDepth() {
+	if (depth_enabled_) {
+		depth_enabled_ = false;
+		glDisable(GL_DEPTH_TEST);
+	}
+}
 
 void OpenGLRendererAPI::SetStencil(const StencilFunction func, const u32 reference, const u32 write_mask) {
 	if (!stencil_enabled_) {
@@ -111,5 +111,10 @@ void OpenGLRendererAPI::DrawIndexedStripLines(const Ref<VertexArray>& v_array, u
 	glBindTexture(GL_TEXTURE_2D, 0);
 }
 
-void OpenGLRendererAPI::Init() { BR_PROFILE_FUNCTION(); }
+void OpenGLRendererAPI::Init() {
+	BR_PROFILE_FUNCTION();
+	// Fixed for the whole run; GL keeps it while the depth test is off. LEQUAL rather
+	// than the default LESS lets a pass draw again at the same depth (the grid, outlines).
+	glDepthFunc(GL_LEQUAL);
+}
 } // namespace bron

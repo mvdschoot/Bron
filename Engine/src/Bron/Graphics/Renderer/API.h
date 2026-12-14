@@ -14,6 +14,7 @@
 namespace bron {
 class API {
 public:
+	virtual ~API() = default;
 	enum class DrawType { kTriangles, kLines };
 	enum class StencilFunction { kAlways, kNotEqual };
 
@@ -22,10 +23,16 @@ public:
 	virtual void Clear() = 0;
 	virtual void OnResize(float x, float y, float width, float height) = 0;
 
+	// Blending and the depth test are independent: each pair changes only its own state.
+	// Between passes the pipeline rests at depth test on, blending off; a pass that needs
+	// something else sets it and puts it back.
+
+	/// Alpha blending (src alpha, one minus src alpha), for see-through draws such as 2D and the grid.
 	virtual void EnableBlend() = 0;
+	virtual void DisableBlend() = 0;
 	virtual void EnableDepth() = 0;
-	/// Turns the depth test off without touching blending, for overlay passes that must
-	/// not be cut into by the geometry they are drawn over.
+	/// Turns the depth test off, for passes that must not be cut into by the geometry they
+	/// are drawn over.
 	virtual void DisableDepth() = 0;
 
 	/// Enables the stencil test. 'reference' is both what the test compares against and

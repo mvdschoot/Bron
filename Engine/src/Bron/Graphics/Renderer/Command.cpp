@@ -14,6 +14,8 @@ void Command::Clear() { renderer_api_->Clear(); }
 
 void Command::EnableBlend() { renderer_api_->EnableBlend(); }
 
+void Command::DisableBlend() { renderer_api_->DisableBlend(); }
+
 void Command::EnableDepth() { renderer_api_->EnableDepth(); }
 
 void Command::DisableDepth() { renderer_api_->DisableDepth(); }

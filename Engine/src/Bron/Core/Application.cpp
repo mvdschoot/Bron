@@ -1,5 +1,6 @@
 #include "Application.h"
 
+#include "Bron/Graphics/Renderer/Command.h"
 #include "Bron/Graphics/ShaderRegistry.h"
 
 namespace bron {
@@ -53,6 +54,9 @@ void Application::Init() {
 	window_ = Window::Create(props);
 	window_->SetEventCallback(BR_BIND_EVENT_FN(Application::OnEvent));
 
+	// The pipeline's starting state, set once the window has made a graphics context and
+	// before any renderer, 2D or 3D, draws through Command.
+	Command::Init();
 	ShaderRegistry::Init();
 
 	imgui_layer_ = CreateScope<ImGuiLayer>(window_);

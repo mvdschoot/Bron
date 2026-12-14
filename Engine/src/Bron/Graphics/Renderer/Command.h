@@ -15,6 +15,7 @@ public:
 	static void Clear();
 
 	static void EnableBlend();
+	static void DisableBlend();
 	static void EnableDepth();
 	static void DisableDepth();
 

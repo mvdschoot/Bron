@@ -76,7 +76,7 @@ static GLenum ShaderDataTypeToOpenGLType(ShaderDataType type) {
 		case ShaderDataType::kMat4:
 			return GL_FLOAT;
 		case ShaderDataType::kBool:
-			return GL_BOOL;
+			return GL_UNSIGNED_BYTE;
 	}
 
 	BR_CORE_ASSERT(false, "Invalid Shader data type!");
