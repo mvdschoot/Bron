@@ -14,7 +14,11 @@ public:
 	OpenGLVertexBuffer(usize size);
 	OpenGLVertexBuffer(float* vertices, usize size);
 
-	~OpenGLVertexBuffer() override {}
+	// Owns a GL buffer: a copy would delete it a second time.
+	OpenGLVertexBuffer(const OpenGLVertexBuffer&) = delete;
+	OpenGLVertexBuffer& operator=(const OpenGLVertexBuffer&) = delete;
+
+	~OpenGLVertexBuffer() override;
 
 	void Bind() override;
 	void Unbind() override;
@@ -36,7 +40,11 @@ public:
 	OpenGLIndexBuffer(u32 count);
 	OpenGLIndexBuffer(u32* indices, u32 count);
 
-	~OpenGLIndexBuffer() override {}
+	// Owns a GL buffer: a copy would delete it a second time.
+	OpenGLIndexBuffer(const OpenGLIndexBuffer&) = delete;
+	OpenGLIndexBuffer& operator=(const OpenGLIndexBuffer&) = delete;
+
+	~OpenGLIndexBuffer() override;
 
 	void Bind() override;
 	void Unbind() override;

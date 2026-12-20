@@ -3,6 +3,10 @@
 #include "GLFW/glfw3.h"
 
 namespace bron {
+// The usage hint follows the constructor. Given only a size, the buffer is meant to be
+// refilled (Renderer2D rewrites its vertices every frame): DYNAMIC. Given its data, it is
+// filled once and only drawn from (meshes, the grid quad): STATIC, which lets the driver
+// put it in the fastest memory it has.
 OpenGLVertexBuffer::OpenGLVertexBuffer(usize size) {
 	BR_PROFILE_FUNCTION();
 	glCreateBuffers(1, &render_id_);
@@ -14,8 +18,10 @@ OpenGLVertexBuffer::OpenGLVertexBuffer(float* vertices, usize size) {
 	BR_PROFILE_FUNCTION();
 	glCreateBuffers(1, &render_id_);
 	glBindBuffer(GL_ARRAY_BUFFER, render_id_);
-	glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_DYNAMIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
 }
+
+OpenGLVertexBuffer::~OpenGLVertexBuffer() { glDeleteBuffers(1, &render_id_); }
 
 void OpenGLVertexBuffer::SetBufferData(const void* data, usize size) {
 	BR_PROFILE_FUNCTION();
@@ -56,8 +62,10 @@ OpenGLIndexBuffer::OpenGLIndexBuffer(u32* indices, u32 count) : count_(count) {
 	BR_PROFILE_FUNCTION();
 	glCreateBuffers(1, &render_id_);
 	glBindBuffer(GL_ARRAY_BUFFER, render_id_);
-	glBufferData(GL_ARRAY_BUFFER, count * sizeof(u32), indices, GL_DYNAMIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, count * sizeof(u32), indices, GL_STATIC_DRAW);
 }
+
+OpenGLIndexBuffer::~OpenGLIndexBuffer() { glDeleteBuffers(1, &render_id_); }
 
 void OpenGLIndexBuffer::Bind() {
 	BR_PROFILE_FUNCTION();
