@@ -158,7 +158,6 @@ void WorldRenderer::DrawOutline(Scene& scene, const CameraView& view, const std:
 
 	Submit(scene, view, queue);
 
-	Command::SetColorWrite(true);
 
 	// Pass 2 - the outline itself. The same meshes, pushed outward along their normals and
 	// filled with a flat colour, drawn only where pass 1 did not mark the stencil. What
@@ -167,6 +166,7 @@ void WorldRenderer::DrawOutline(Scene& scene, const CameraView& view, const std:
 	// The stencil write mask is 0 here, so this pass tests against the mask without
 	// changing it. Depth testing is off so the ring is never cut into by the geometry it
 	// is wrapped around.
+	Command::SetColorWrite(true);
 	Command::SetStencil(API::StencilFunction::kNotEqual, 1, 0x00);
 	Command::DisableDepth();
 

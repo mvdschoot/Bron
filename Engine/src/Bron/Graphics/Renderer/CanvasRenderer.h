@@ -8,7 +8,7 @@ namespace bron {
 struct CameraView;
 
 /// Draws a scene's canvases: every Box2DComponent and Text2DComponent, laid out by the
-/// RectTransformComponents above it. The scene-facing half of 2D; R2D is the drawing half.
+/// RectTransformComponents above it. The scene-facing half of 2D; Renderer2D is the drawing half.
 ///
 /// Each canvas is walked depth first, so a parent is drawn before its children and a
 /// later sibling over an earlier one. That is the whole of 2D draw order: there is no

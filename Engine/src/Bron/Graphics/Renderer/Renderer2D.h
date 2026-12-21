@@ -20,7 +20,7 @@ struct FontAsset;
 /// Draws are batched: collected until EndScene, a full batch or running out of texture
 /// slots, then submitted in one draw call. Batches are only ever cut, never reordered, so
 /// what is drawn later always lands on top.
-class BR_API R2D {
+class BR_API Renderer2D {
 public:
 	static void Init();
 

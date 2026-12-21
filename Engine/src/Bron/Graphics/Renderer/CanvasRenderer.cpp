@@ -1,6 +1,6 @@
 #include "CanvasRenderer.h"
 
-#include "2D.h"
+#include "Renderer2D.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -12,7 +12,7 @@ namespace {
 // 'parent_rect' is in the space 'parent_transform' maps from - the parent's own, before
 // its scale and rotation - which is the space this entity's anchors are measured in.
 void DrawNode(Scene& scene, const entt::entity entity, const Box2D& parent_rect, const glm::mat4& parent_transform) {
-	R2D::SetEntityId(static_cast<int>(entity));
+	Renderer2D::SetEntityId(static_cast<int>(entity));
 	if (!scene.reg.get<VisibilityComponent>(entity).visible)
 		return;
 
@@ -28,13 +28,13 @@ void DrawNode(Scene& scene, const entt::entity entity, const Box2D& parent_rect,
 	if (const Box2DComponent* box = scene.reg.try_get<Box2DComponent>(entity)) {
 		const glm::mat4 placement =
 				glm::scale(glm::translate(transform, glm::vec3(rect.min, 0.0f)), glm::vec3(rect.max - rect.min, 1.0f));
-		R2D::DrawQuad(placement, box->color);
+		Renderer2D::DrawQuad(placement, box->color);
 	}
 
 	// Starts in the top-left corner: the first baseline sits one line below the top.
 	if (const Text2DComponent* text = scene.reg.try_get<Text2DComponent>(entity)) {
 		const glm::vec3 start(rect.min.x, rect.max.y - text->font_size, 0.0f);
-		R2D::DrawText(text->text, text->font, text->font_size, text->color, glm::translate(transform, start));
+		Renderer2D::DrawText(text->text, text->font, text->font_size, text->color, glm::translate(transform, start));
 	}
 
 	for (const entt::entity child: scene.reg.get<HierarchyComponent>(entity).children)
@@ -54,7 +54,7 @@ void DrawCanvas(Scene& scene, const entt::entity canvas, const glm::vec2 size, c
 void CanvasRenderer::DrawWorld(Scene& scene, const CameraView& view) {
 	BR_PROFILE_FUNCTION();
 
-	R2D::BeginScene(view);
+	Renderer2D::BeginScene(view);
 	for (const auto [entity, canvas]: scene.reg.view<const CanvasComponent>().each()) {
 		if (canvas.mode != CanvasComponent::Mode::kWorldSpace || !scene.IsVisible(entity))
 			continue;
@@ -63,7 +63,7 @@ void CanvasRenderer::DrawWorld(Scene& scene, const CameraView& view) {
 				glm::scale(scene.WorldTransform(entity), glm::vec3(1.0f / canvas.pixels_per_unit));
 		DrawCanvas(scene, entity, canvas.reference_size, pixels_to_world);
 	}
-	R2D::EndScene();
+	Renderer2D::EndScene();
 }
 
 void CanvasRenderer::DrawScreen(Scene& scene, const glm::vec2 target_size) {
@@ -79,7 +79,7 @@ void CanvasRenderer::DrawScreen(Scene& scene, const glm::vec2 target_size) {
 	std::ranges::stable_sort(canvases, {},
 							 [&](const entt::entity e) { return scene.reg.get<CanvasComponent>(e).sort_order; });
 
-	R2D::BeginScene(target_size);
+	Renderer2D::BeginScene(target_size);
 	for (const entt::entity entity: canvases) {
 		const CanvasComponent& canvas = scene.reg.get<CanvasComponent>(entity);
 
@@ -93,6 +93,6 @@ void CanvasRenderer::DrawScreen(Scene& scene, const glm::vec2 target_size) {
 
 		DrawCanvas(scene, entity, target_size / scale, glm::scale(glm::mat4(1.0f), glm::vec3(scale, scale, 1.0f)));
 	}
-	R2D::EndScene();
+	Renderer2D::EndScene();
 }
 } // namespace bron

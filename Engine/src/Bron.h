@@ -14,7 +14,7 @@
 #include "Bron/Layers/Layer.h"
 #include "Bron/Layers/LayerStack.h"
 
-#include "Bron/Graphics/Renderer/2D.h"
+#include "Bron/Graphics/Renderer/Renderer2D.h"
 #include "Bron/Graphics/Renderer/Command.h"
 #include "Bron/Graphics/Renderer/SceneRenderer.h"
 #include "Bron/Graphics/Renderer/WorldRenderer.h"

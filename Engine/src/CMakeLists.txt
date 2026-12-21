@@ -27,7 +27,7 @@ add_library(Bron STATIC
         # Renderers
         Bron/Graphics/Renderer/API.cpp
         Bron/Graphics/Renderer/Command.cpp
-        Bron/Graphics/Renderer/2D.cpp
+        Bron/Graphics/Renderer/Renderer2D.cpp
         Bron/Graphics/Renderer/SceneRenderer.cpp
         Bron/Graphics/Renderer/CanvasRenderer.cpp
         Bron/Graphics/Renderer/WorldRenderer.cpp

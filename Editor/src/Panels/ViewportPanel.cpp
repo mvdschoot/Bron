@@ -122,10 +122,10 @@ void ViewportPanel::OnUpdate(const Timestep ts) {
 	if (scene)
 		SceneRenderer::DrawScreen(*scene, target_size);
 
-	R2D::BeginScene(target_size);
+	Renderer2D::BeginScene(target_size);
 	for (const Scope<ViewportOverlay>& overlay: overlays_)
 		overlay->DrawScreen(overlay_context);
-	R2D::EndScene();
+	Renderer2D::EndScene();
 
 	framebuffer_->Unbind();
 }

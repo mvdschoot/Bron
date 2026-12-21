@@ -1,6 +1,6 @@
 #include "SceneRenderer.h"
 
-#include "2D.h"
+#include "Renderer2D.h"
 #include "CanvasRenderer.h"
 #include "Command.h"
 #include "WorldRenderer.h"
@@ -8,7 +8,7 @@
 namespace bron {
 void SceneRenderer::Init() {
 	WorldRenderer::Init();
-	R2D::Init();
+	Renderer2D::Init();
 }
 
 void SceneRenderer::Draw(Scene& scene, const CameraView& view, const glm::vec2 target_size) {

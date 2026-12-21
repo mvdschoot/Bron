@@ -1,4 +1,4 @@
-#include "2D.h"
+#include "Renderer2D.h"
 
 #include "Bron/Graphics/BuiltinShaders.h"
 #include "Command.h"
@@ -51,7 +51,7 @@ static const assets::FontAsset* ResolveFont(const assets::AssetHandle& font_hand
 	return assets::AssetManager::Instance().Get<assets::FontAsset>(font_handle).get();
 }
 
-void R2D::Init() {
+void Renderer2D::Init() {
 	BR_PROFILE_FUNCTION();
 
 	render_data.vertex_buffer = VertexBuffer::Create(kMaxVertices * sizeof(QuadVertex));
@@ -89,25 +89,25 @@ void R2D::Init() {
 	render_data.shader->SetUniform1iv("uTextures", samplers.data(), kMaxTextureSlots);
 }
 
-void R2D::BeginScene(const CameraView& view) {
+void Renderer2D::BeginScene(const CameraView& view) {
 	render_data.view = view;
 	render_data.vertices.clear();
 	render_data.texture_count = 1;
 	render_data.entity_id = -1;
 }
 
-void R2D::BeginScene(const glm::vec2 target_size) { BeginScene(Camera2D().View(target_size)); }
+void Renderer2D::BeginScene(const glm::vec2 target_size) { BeginScene(Camera2D().View(target_size)); }
 
-void R2D::EndScene() { Flush(); }
+void Renderer2D::EndScene() { Flush(); }
 
-void R2D::SetEntityId(const int id) { render_data.entity_id = id; }
+void Renderer2D::SetEntityId(const int id) { render_data.entity_id = id; }
 
-void R2D::DrawQuad(const glm::mat4& transform, const glm::vec4& color) {
+void Renderer2D::DrawQuad(const glm::mat4& transform, const glm::vec4& color) {
 	PushQuad(transform, color, 0.0f, {0.0f, 0.0f}, {1.0f, 1.0f});
 }
 
-void R2D::DrawQuad(const glm::mat4& transform, const Ref<Texture>& texture, const glm::vec4& uv_rect,
-				   const glm::vec4& tint) {
+void Renderer2D::DrawQuad(const glm::mat4& transform, const Ref<Texture>& texture, const glm::vec4& uv_rect,
+						  const glm::vec4& tint) {
 	// Before picking a slot: a flush for room would clear the slot this quad was given.
 	if (render_data.vertices.size() == kMaxVertices)
 		Flush();
@@ -121,17 +121,17 @@ glm::mat4 Placement(const glm::vec2 position, const glm::vec2 size) {
 }
 } // namespace
 
-void R2D::DrawQuad(const glm::vec2 position, const glm::vec2 size, const glm::vec4& color) {
+void Renderer2D::DrawQuad(const glm::vec2 position, const glm::vec2 size, const glm::vec4& color) {
 	DrawQuad(Placement(position, size), color);
 }
 
-void R2D::DrawQuad(const glm::vec2 position, const glm::vec2 size, const Ref<Texture>& texture,
-				   const glm::vec4& uv_rect, const glm::vec4& tint) {
+void Renderer2D::DrawQuad(const glm::vec2 position, const glm::vec2 size, const Ref<Texture>& texture,
+						  const glm::vec4& uv_rect, const glm::vec4& tint) {
 	DrawQuad(Placement(position, size), texture, uv_rect, tint);
 }
 
-void R2D::DrawText(const std::string_view text, const assets::AssetHandle& font_handle, const float font_size,
-				   const glm::vec4& color, const glm::mat4& transform) {
+void Renderer2D::DrawText(const std::string_view text, const assets::AssetHandle& font_handle, const float font_size,
+						  const glm::vec4& color, const glm::mat4& transform) {
 	// A font that was deleted, or a memory-only one from a previous session.
 	const assets::FontAsset* font = ResolveFont(font_handle);
 	if (font == nullptr)
@@ -163,12 +163,12 @@ void R2D::DrawText(const std::string_view text, const assets::AssetHandle& font_
 	}
 }
 
-void R2D::DrawText(const std::string_view text, const assets::AssetHandle& font, const glm::vec2 position,
-				   const float font_size, const glm::vec4& color) {
+void Renderer2D::DrawText(const std::string_view text, const assets::AssetHandle& font, const glm::vec2 position,
+						  const float font_size, const glm::vec4& color) {
 	DrawText(text, font, font_size, color, glm::translate(glm::mat4(1.0f), glm::vec3(position, 0.0f)));
 }
 
-float R2D::TextureSlot(const Ref<Texture>& texture) {
+float Renderer2D::TextureSlot(const Ref<Texture>& texture) {
 	for (u32 i = 1; i < render_data.texture_count; ++i) {
 		if (*render_data.texture_slots[i] == *texture)
 			return static_cast<float>(i);
@@ -181,8 +181,8 @@ float R2D::TextureSlot(const Ref<Texture>& texture) {
 	return static_cast<float>(render_data.texture_count++);
 }
 
-void R2D::PushQuad(const glm::mat4& transform, const glm::vec4& color, const float texture_slot, const glm::vec2 uv_min,
-				   const glm::vec2 uv_max) {
+void Renderer2D::PushQuad(const glm::mat4& transform, const glm::vec4& color, const float texture_slot,
+						  const glm::vec2 uv_min, const glm::vec2 uv_max) {
 	if (render_data.vertices.size() == kMaxVertices)
 		Flush();
 
@@ -195,7 +195,7 @@ void R2D::PushQuad(const glm::mat4& transform, const glm::vec4& color, const flo
 			{corner(0.0f, 1.0f), color, {uv_min.x, uv_max.y}, texture_slot, render_data.entity_id});
 }
 
-void R2D::Flush() {
+void Renderer2D::Flush() {
 	BR_PROFILE_FUNCTION();
 
 	// Quads are see-through outside their shape (a glyph is white with the letter in its
