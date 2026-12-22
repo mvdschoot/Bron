@@ -2,10 +2,11 @@
 
 #include "Core/DefaultAssets.h"
 
-#include "Bron/Graphics/Renderer/Renderer2D.h"
 #include "Bron/Graphics/Renderer/Command.h"
-#include "Bron/Graphics/Renderer/Grid.h"
-#include "Bron/Graphics/Renderer/WorldRenderer.h"
+#include "Bron/Graphics/Renderer/Drawer/GridDrawer.h"
+#include "Bron/Graphics/Renderer/RenderingPrimitives.h"
+#include "Bron/Graphics/Renderer/Drawer/MeshDrawer.h"
+#include "Bron/Scene/AssetManager.h"
 
 #include <vector>
 
@@ -32,11 +33,7 @@ void GridOverlay::DrawWorld(const OverlayContext& context) {
 	if (context.editor.state != kEdit)
 		return;
 
-	// The grid fades out towards its edges, so it is blended over the world. It writes the
-	// depth of the floor it hits, which is what lets the world hide it.
-	Command::EnableBlend();
-	GridRenderer::Draw(context.view);
-	Command::DisableBlend();
+	GridDrawer::Draw(context.view);
 }
 
 void SelectionOutlineOverlay::DrawWorld(const OverlayContext& context) {
@@ -44,9 +41,24 @@ void SelectionOutlineOverlay::DrawWorld(const OverlayContext& context) {
 	if (context.playing || context.scene == nullptr)
 		return;
 
+	Scene& scene = *context.scene;
 	std::vector<entt::entity> meshes;
-	CollectMeshes(*context.scene, context.editor.selection, meshes);
-	if (!meshes.empty())
-		WorldRenderer::DrawOutline(*context.scene, context.view, meshes);
+	CollectMeshes(scene, context.editor.selection, meshes);
+
+	std::vector<OutlinePrimitive> outlines;
+	for (const entt::entity entity: meshes) {
+		if (!scene.IsVisible(entity))
+			continue;
+
+		const auto& component = scene.reg.get<MeshMaterialComponent>(entity);
+		const Ref<assets::MeshAsset> mesh = assets::AssetManager::Instance().Get<assets::MeshAsset>(component.mesh);
+		if (mesh == nullptr)
+			continue;
+
+		outlines.push_back(OutlinePrimitive{
+				mesh.get(), scene.WorldTransform(entity), {0.8f, 0.5f, 0.1f, 1.0f}, 0.05f, static_cast<i32>(entity)});
+	}
+
+	MeshDrawer::DrawOutlines(context.view, outlines);
 }
 } // namespace bron::editor

@@ -35,8 +35,8 @@ public:
 	/// Depth testing is on, so the world hides what is behind it.
 	virtual void DrawWorld(const OverlayContext& context) {}
 
-	/// Over everything, inside a Renderer2D scene in pixels over the viewport - (0, 0) is its
-	/// bottom-left corner. Draw with Renderer2D only; the viewport opens and closes the batch.
+	/// Over everything, in pixels over the viewport, (0, 0) being its bottom-left corner.
+	/// Submit to QuadBatcher only; the viewport opens and closes the batch.
 	virtual void DrawScreen(const OverlayContext& context) {}
 };
 } // namespace bron::editor

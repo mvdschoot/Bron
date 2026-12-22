@@ -2,19 +2,12 @@
 
 #include "Bron/Core/Core.h"
 #include "Bron/Graphics/CameraView.h"
+#include "DepthMode.h"
 
 #include <glm/glm.hpp>
 
 namespace bron {
 struct QuadPrimitive;
-
-enum class DepthMode : u8 {
-	/// Drawn over everything, as screen-space 2D is.
-	kOff,
-	/// Hidden by what was drawn before it, without hiding what comes after: world canvases
-	/// drawn after the opaque meshes.
-	kTestOnly,
-};
 
 class BR_API QuadBatcher {
 public:

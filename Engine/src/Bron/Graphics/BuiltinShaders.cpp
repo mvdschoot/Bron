@@ -359,10 +359,96 @@ uniform int u_EntityId;
 
 // Out
 layout(location = 0) out vec4 FragColor;
+layout(location = 1) out int EntityId;
 
 void main()
 {
 	FragColor = vec4(u_OutlineColor, 1.0);
+	EntityId = u_EntityId;
+}
+)BRON_GLSL";
+
+constexpr const char* Line = R"BRON_GLSL(
+#type vertex
+#version 330 core
+layout(location = 0) in vec3 a_PointA;
+layout(location = 1) in vec3 a_PointB;
+layout(location = 2) in vec4 a_Color;
+// x: 0 at end A, 1 at end B. y: -1 or +1, the side of the line.
+layout(location = 3) in vec2 a_Corner;
+layout(location = 4) in float a_Thickness;
+layout(location = 5) in int a_EntityId;
+
+uniform mat4 uViewProjection;
+uniform vec2 uViewportSize;
+
+out vec4 v_Color;
+out float v_Distance;
+flat out float v_HalfThickness;
+flat out int v_EntityId;
+
+void main()
+{
+	vec4 a = uViewProjection * vec4(a_PointA, 1.0);
+	vec4 b = uViewProjection * vec4(a_PointB, 1.0);
+
+	// A point behind the near plane (z < -w) can't be divided by w, so the line is cut
+	// there first. Otherwise its far end lands mirrored on screen and streaks across it.
+	float near_a = a.z + a.w;
+	float near_b = b.z + b.w;
+	if (near_a < 0.0 && near_b < 0.0) {
+		gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+		return;
+	}
+	if (near_a < 0.0)
+		a = mix(a, b, near_a / (near_a - near_b));
+	if (near_b < 0.0)
+		b = mix(b, a, near_b / (near_b - near_a));
+
+	vec2 half_viewport = 0.5 * uViewportSize;
+	vec2 screen_a = a.xy / a.w * half_viewport;
+	vec2 screen_b = b.xy / b.w * half_viewport;
+
+	vec2 direction = screen_b - screen_a;
+	float length_px = length(direction);
+	direction = length_px > 1e-4 ? direction / length_px : vec2(1.0, 0.0);
+	vec2 normal = vec2(-direction.y, direction.x);
+
+	// One pixel wider than asked, so the fragment shader has a pixel to fade out. The ends
+	// reach out by half the thickness, which closes the corners where lines meet.
+	float half_width = 0.5 * a_Thickness + 1.0;
+	float end = a_Corner.x < 0.5 ? -1.0 : 1.0;
+	vec2 offset_px = normal * a_Corner.y * half_width + direction * end * 0.5 * a_Thickness;
+
+	vec4 position = a_Corner.x < 0.5 ? a : b;
+	position.xy += offset_px / half_viewport * position.w;
+	gl_Position = position;
+
+	v_Color = a_Color;
+	v_Distance = a_Corner.y * half_width;
+	v_HalfThickness = 0.5 * a_Thickness;
+	v_EntityId = a_EntityId;
+}
+
+#type fragment
+#version 330 core
+
+in vec4 v_Color;
+in float v_Distance;
+flat in float v_HalfThickness;
+flat in int v_EntityId;
+
+layout(location = 0) out vec4 FragColor;
+layout(location = 1) out int EntityId;
+
+void main()
+{
+	float coverage = clamp(v_HalfThickness + 0.5 - abs(v_Distance), 0.0, 1.0);
+	if (coverage <= 0.0)
+		discard;
+
+	FragColor = vec4(v_Color.rgb, v_Color.a * coverage);
+	EntityId = v_EntityId;
 }
 )BRON_GLSL";
 
@@ -378,6 +464,8 @@ std::string Source(Id id) {
 			return Phong3D;
 		case Id::kOutline:
 			return Outline3D;
+		case Id::kLine:
+			return Line;
 	}
 
 	BR_CORE_ASSERT(false, "Unknown built-in shader");

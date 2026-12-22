@@ -3,27 +3,31 @@
 ## The idea in short
 Drawing a scene is two jobs. One is deciding *what* to draw: walking the entities and finding the meshes, lights and canvases. The other is *how* to draw it: shaders, buffers, render state, draw calls. Today `WorldRenderer` does both for meshes, and `Renderer2D` mixes the drawing with a "current entity id" that the canvas code sets before each draw.
 
-This plan separates the two jobs **without adding a frame layer in between**. There are three layers:
+This plan separates the two jobs **without adding a frame layer in between**. There are three layers, from the top:
 
-1. **Device layer**: `Command`/`API` over OpenGL, and a `RenderTarget` to draw into. Vulkan would replace this layer later.
-2. **Drawer layer**: one drawer per kind of thing: `MeshDrawer`, `QuadBatcher`, `LineBatcher`, `Grid`. Each one takes plain structs (primitives) and knows nothing about scenes.
-3. **Scene renderer**: walks the scene, turns what it finds into primitives and hands them to the drawers **in a fixed order**. That order is written as code, one call after another, and it is the whole of the pass structure.
+1. **Scene renderer**: renders the scene. It walks the scene, turns what it finds into primitives and hands them to the drawers **in a fixed order**. That order is written as code, one call after another, and it is the whole of the pass structure. Its helpers, `CanvasLayout` and `TextLayout`, do the turning into primitives for canvases and text.
+2. **Drawer layer**: `MeshDrawer`, `QuadBatcher` and `GridDrawer`, with `LineBatcher` to come. Each one takes plain structs (primitives) and knows nothing about scenes.
+3. **Device layer**: `Command`/`API` over OpenGL, and a `RenderTarget` to draw into. Vulkan would replace this layer later.
 
 There's no render list, no draw items and no `FrameRenderer`. The engine is small, and nearly everything a list would give can be done more simply (see "Why no render list yet"). The drawers take primitives, so a list can be added later without changing them.
 
 ## The layers
 
 **Scene renderer** (knows the scene)
-- **SceneRenderer** walks the scene. Each mesh entity becomes a `MeshPrimitive` that goes to `MeshDrawer`. SceneRenderer resolves asset handles, including the magenta material for a missing one, so no drawer ever touches the asset manager.
-- **CanvasRenderer** is SceneRenderer's helper for canvases, not a renderer of its own. It lays out the canvases (anchors, nesting, scaling to the screen) and turns boxes and text into `QuadPrimitive`s for `QuadBatcher`. Only SceneRenderer calls it, so it comes out of `Bron.h`.
-- **Editor overlays** keep their current `DrawWorld`/`DrawScreen` hooks and call the same drawers directly.
+- **SceneRenderer** renders the scene. Each mesh entity becomes a `MeshPrimitive` and each point light a `PointLightPrimitive`, both for `MeshDrawer`. SceneRenderer resolves asset handles, including the magenta material for a missing one, so no drawer ever touches the asset manager.
+- Its helpers turn something bigger into primitives. They own no GPU state, so they aren't drawers:
+  - **CanvasLayout** lays out one canvas (anchors, nesting) and turns its boxes and text into `QuadPrimitive`s, which SceneRenderer submits to `QuadBatcher`. SceneRenderer decides which canvases, in what order, and where each one goes (its world placement, or the scaling to the screen); CanvasLayout only reads the subtree under the canvas it is given. The layouts never submit anything themselves. Only SceneRenderer calls it, so it isn't in `Bron.h`.
+  - **TextLayout** turns a string and a font into one `QuadPrimitive` per glyph, and gives the text's size, which CanvasLayout needs to align text (see "Helpers").
+- **Editor overlays** keep their current `DrawWorld`/`DrawScreen` hooks and call the same drawers directly, using the same helpers (`draw::Text`, the line shapes).
 
 **Drawer layer** (knows how to draw one kind of primitive)
-- **MeshDrawer**: meshes and outlines. Today's grouping by shader and material, its uniforms and its outline code, all out of `WorldRenderer`. It collects meshes between `Begin` and `End` and sorts them there, so the sort stays inside the drawer.
-- **QuadBatcher**: quads. Today's batching out of `Renderer2D`: vertex buffer, texture slots, flush. It draws in the order it is given.
-- **TextLayout**: a small helper that turns a string into one `QuadPrimitive` per glyph. Text needs no drawer of its own.
-- **LineBatcher** (new): lines, built as thin quads on the GPU.
-- **Grid**: unchanged.
+
+A drawer owns GPU state: a shader, a vertex layout, buffers, and the render state it sets. So the drawers split by shader and vertex format, not by 2D and 3D.
+
+- **MeshDrawer**: meshes, point lights and outlines. It collects meshes and lights between `Begin` and `End`, uploads the lights and sorts the meshes there, so the sort stays inside the drawer.
+- **QuadBatcher**: quads. Vertex buffer, texture slots, flush. It draws in the order it is given.
+- **GridDrawer**: the editor grid.
+- **LineBatcher** (new, step 5): lines, built as thin quads on the GPU. It is a drawer, not a helper on top of `QuadBatcher`: a line's corners are pushed out in screen space by its own vertex shader, so it needs its own vertex layout and shader (see "The line renderer").
 
 **Device layer**
 - **Command / API**: unchanged.
@@ -74,9 +78,10 @@ Every batching drawer follows the same pattern: `Begin` sets the view and the re
 ```cpp
 class MeshDrawer {
 public:
-    static void Begin(const CameraView& view, std::span<const PointLightPrimitive> lights);
+    static void Begin(const CameraView& view);
     static void Submit(const MeshPrimitive& mesh);
-    static void End();   // sorts by shader, then material; binds each once; one draw per mesh
+    static void Submit(const PointLightPrimitive& light);
+    static void End();   // uploads the lights; sorts by material, then mesh; binds each material once
     static void DrawOutlines(const CameraView& view, std::span<const OutlinePrimitive> outlines);
 };
 
@@ -93,7 +98,7 @@ public:
 
 - **The entity id travels with the primitive.** `MeshDrawer` sets `u_EntityId` per draw. Quads and lines carry it per vertex, because one batch holds many entities. There's no `SetEntityId` and no current-id state anywhere, so an id can't leak onto the next thing drawn.
 - **Each drawer sets the state it needs in `Begin`** and puts back the resting state that `API.h` describes in `End`. A caller never sets the depth test or blending by hand.
-- **Lights go into `MeshDrawer::Begin`.** SceneRenderer collects them, and the drawer uploads the light UBO. That removes the last place the drawing code reaches into the scene.
+- **Lights are submitted like meshes.** SceneRenderer submits them between `Begin` and `End`, and the drawer uploads the light UBO in `End`. That removes the last place the drawing code reaches into the scene.
 - **Statistics** live per drawer (draw calls, batches, shader and material binds, uniform calls), and `StatisticsPanel` shows each block. They replace `WorldRenderer::Statistics`.
 - The drawers stay static classes, as the renderer is today. Drawing is single-threaded and goes `Begin` → `End`, so one set of buffers is enough.
 
@@ -103,19 +108,24 @@ The order of the calls is the pass structure:
 ```cpp
 void SceneRenderer::DrawWorld(Scene& scene, const CameraView& view) {
     // Opaque: depth test and write, sorted by material inside MeshDrawer.
-    MeshDrawer::Begin(view, CollectLights(scene));
+    MeshDrawer::Begin(view);
+    for (each point light) MeshDrawer::Submit(ToPrimitive(light));
     for (each visible mesh entity) MeshDrawer::Submit(ToPrimitive(entity));
     MeshDrawer::End();
 
     // World canvases: depth tested so walls hide them, no depth write, blended.
     QuadBatcher::Begin(view, DepthMode::kTestOnly);
-    CanvasRenderer::SubmitWorld(scene, view);   // canvases back to front, each in tree order
+    for (each world canvas, back to front)
+        for (const QuadPrimitive& quad : CanvasLayout::Layout(scene, canvas, size, placement))
+            QuadBatcher::Submit(quad);
     QuadBatcher::End();
 }
 
 void SceneRenderer::DrawScreen(Scene& scene, glm::vec2 target_size) {
     QuadBatcher::Begin(target_size);
-    CanvasRenderer::SubmitScreen(scene, target_size);   // by sort_order, then tree order
+    for (each screen canvas, by sort_order)
+        for (const QuadPrimitive& quad : CanvasLayout::Layout(scene, canvas, size, scaling))
+            QuadBatcher::Submit(quad);
     QuadBatcher::End();
 }
 ```
@@ -135,9 +145,9 @@ target_.Unbind();
 
 The runtime does the same without overlays, or calls `SceneRenderer::Draw`, which runs both halves.
 
-**Order in 2D is call order.** `QuadBatcher` only cuts batches, never reorders them, so whatever is submitted later lands on top. CanvasRenderer already walks each canvas parent first, earlier sibling first, and sorts screen canvases by `sort_order`. That stays.
+**Order in 2D is call order.** `QuadBatcher` only cuts batches, never reorders them, so whatever is submitted later lands on top. CanvasLayout walks each canvas parent first, earlier sibling first, and SceneRenderer sorts the screen canvases by `sort_order`.
 
-**World canvases sort back to front by canvas.** CanvasRenderer sorts the world canvases by the view depth of their centre, then submits each one whole, in tree order. That way a label can never end up under its own background. Two canvases that cross each other can still sort wrong, which is the usual limit of sorted transparency.
+**World canvases sort back to front by canvas.** SceneRenderer sorts the world canvases by the view depth of their centre, then lays out and submits each one whole, in tree order. That way a label can never end up under its own background. Two canvases that cross each other can still sort wrong, which is the usual limit of sorted transparency.
 
 ## Render targets
 Today `ViewportPanel` creates its own framebuffer (colour, ids, depth-stencil), clears the id attachment to -1 after `glClear`, and reads ids from attachment 1. All of that is renderer knowledge, so it moves into the engine:
@@ -159,14 +169,17 @@ public:
 - **The renderer fixes the layout:** attachment 0 is colour (RGBA8), attachment 1 is the entity id (R32I), plus depth24-stencil8. Callers don't pick attachments, so they can't get one wrong.
 - **Each viewport owns its own target.** There's no global framebuffer.
 
-## Immediate-style helpers
-The convenience of `Renderer2D::DrawQuad`/`DrawText` stays, as free functions that build primitives and submit them to the open batcher:
+## Helpers
+The convenience of `Renderer2D::DrawQuad`/`DrawText` stays, as free functions that build primitives and submit them to the open drawer. They own no GPU state and know nothing about scenes, and they live next to the drawers in `Renderer/Draw/`:
 
 ```cpp
 draw::Quad(position, size, color);                 // QuadBatcher::Submit
 draw::Text("FPS 60", font, position, size, color); // TextLayout, then QuadBatcher::Submit per glyph
 lines::Box(aabb, transform, color);                // LineBatcher::Submit, 12 times
 ```
+
+- **TextLayout** is the part under `draw::Text`: a string and a font in, one `QuadPrimitive` per glyph and the text's size out. It is kept apart from drawing because CanvasLayout has to measure text to align it without drawing it. Later it can cache a text's quads until the text changes.
+- **The line shapes** (`lines::Line`, `Rect`, `Box`, `Frustum`) only build `LinePrimitive`s.
 
 ## The line renderer
 This draws lines between points, with a colour and a thickness, in world or screen space. All the editor's outline helpers are built from it: canvas rectangles, bounds boxes, camera frustums.
@@ -206,20 +219,20 @@ Each step ends with the same picture on screen unless it says otherwise. Use the
 1. **RenderTarget.** `ViewportPanel` swaps its `Framebuffer`, `FramebufferSpecification` and its clears for a `RenderTarget`, and `ReadHoveredEntity` calls `ReadEntityId`.
 2. **QuadBatcher.**
    - Rename `Renderer2D` to `QuadBatcher`, with `Submit(const QuadPrimitive&)` and the `Begin` overloads above.
-   - Move text layout into `TextLayout`, and move the old convenience overloads into `draw::`.
-   - CanvasRenderer builds `QuadPrimitive`s.
+   - Move text layout into `TextLayout`, and move the old convenience overloads into `draw::`, both in `Renderer/Draw/`.
+   - Rename `CanvasRenderer` to `CanvasLayout`; it builds `QuadPrimitive`s and measures text through `TextLayout`.
    - Check: 2D picking still works on boxes and glyphs.
 3. **MeshDrawer.**
    - Move the drawing half of `WorldRenderer` into `MeshDrawer`. SceneRenderer builds `MeshPrimitive`s with the asset lookups and the magenta fallback.
    - Let the material keep its resolved `Ref<Shader>`, so the sort compares pointers instead of looking shaders up by name.
-   - Pass lights into `Begin`.
+   - Submit lights as `PointLightPrimitive`s.
    - Outlines take `OutlinePrimitive`s, and the ring writes its entity id again.
    - Delete `WorldRenderer`.
    - Check: same draw call and bind counts as before.
 4. **World canvases depth tested.** `QuadBatcher::Begin(view, DepthMode::kTestOnly)`, with canvases sorted back to front. This is the first step that changes the picture, on purpose: tags behind walls are now hidden.
 5. **LineBatcher:**
    - `LinePrimitive` and the line shader (corner expansion, near-plane clipping, soft edges, colour and id out).
-   - The helpers `lines::Line`, `Rect`, `Box`, `Frustum`.
+   - The helpers `lines::Line`, `Rect`, `Box`, `Frustum`, in `Renderer/Draw/`.
    - Check: equal width near and far, no streaks through the camera, correct ids.
 6. **Overlays with lines:** a bounds box for the selected mesh, a frustum for the selected camera, rectangles for the selected canvas element. Update `notes/editor-overlays.md`.
 7. **Later, each on its own:**

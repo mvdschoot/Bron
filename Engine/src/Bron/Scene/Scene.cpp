@@ -10,7 +10,7 @@
 #include <set>
 
 namespace bron {
-Scene::Scene() : light_management(*this), lua_manager(CreateScope<lua::LuaManager>(this)) {
+Scene::Scene() : lua_manager(CreateScope<lua::LuaManager>(this)) {
 	root = Create3DEntity();
 	SetName(root, "Root");
 }

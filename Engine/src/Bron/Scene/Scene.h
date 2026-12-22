@@ -10,7 +10,6 @@
 #include "Bron/Scene/Components.h"
 #include "Bron/Scene/ComponentRestriction.h"
 
-#include "Bron/Graphics/LightManagement.h"
 
 namespace bron {
 class Timestep;
@@ -92,7 +91,6 @@ public:
 	entt::registry reg;
 	entt::entity root;
 
-	LightManagement light_management;
 	Scope<lua::LuaManager> lua_manager;
 
 private:

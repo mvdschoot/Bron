@@ -1,11 +1,11 @@
-#include "Grid.h"
+#include "GridDrawer.h"
 
-#include "Command.h"
+#include "../Command.h"
 #include "Bron/Graphics/BuiltinShaders.h"
 
-#include "../Buffer.h"
-#include "../Shader.h"
-#include "../VertexArray.h"
+#include "Bron/Graphics/Buffer.h"
+#include "Bron/Graphics/Shader.h"
+#include "Bron/Graphics/VertexArray.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,32 +24,22 @@ struct GridData {
 
 GridData g_data;
 
-// The quad is given straight in clip space: it is not a thing in the world that needs
-// transforming, it is just "every pixel of the screen". Two triangles, corners at the
-// edges of the viewport.
 constexpr float kClipSpaceQuad[8] = {
-		-1.0f, -1.0f, // bottom left
-		1.0f,  -1.0f, // bottom right
-		1.0f,  1.0f, // top right
-		-1.0f, 1.0f, // top left
+		-1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f,
 };
 constexpr u32 kQuadIndices[6] = {0, 1, 2, 2, 3, 0};
 
-// A CameraView does not carry its clip planes, but a perspective projection does:
-// glm::perspective stores -(f+n)/(f-n) at [2][2] and -2fn/(f-n) at [3][2], and those two
-// invert to the distance below. The grid needs it so its fade can finish just before the
-// far plane - past that the floor is clipped away, and a fade that has not finished yet
-// ends on a hard circle.
+// glm::perspective stores -(f+n)/(f-n) at [2][2] and -2fn/(f-n) at [3][2]; this inverts them.
 float FarPlaneOf(const glm::mat4& projection) {
 	const float denominator = projection[2][2] + 1.0f;
-	if (std::abs(denominator) < 1e-6f) // Orthographic, or something else without a usable far plane.
+	if (std::abs(denominator) < 1e-6f) // Orthographic.
 		return 1000.0f;
 
 	return projection[3][2] / denominator;
 }
 } // namespace
 
-void GridRenderer::Init() {
+void GridDrawer::Init() {
 	BR_PROFILE_FUNCTION();
 
 	g_data.shader = Shader::Create(builtin_shaders::Source(builtin_shaders::Id::kGrid));
@@ -69,11 +59,11 @@ void GridRenderer::Init() {
 	g_data.vao->AddVertexBuffer(g_data.vbo);
 }
 
-GridSettings& GridRenderer::Settings() { return g_data.settings; }
+GridSettings& GridDrawer::Settings() { return g_data.settings; }
 
-void GridRenderer::Draw(const CameraView& view) {
+void GridDrawer::Draw(const CameraView& view) {
 	BR_PROFILE_FUNCTION();
-	BR_CORE_ASSERT(g_data.shader, "GridRenderer::Draw before Init");
+	BR_CORE_ASSERT(g_data.shader, "GridDrawer::Draw before Init");
 
 	const GridSettings& settings = g_data.settings;
 
@@ -81,24 +71,19 @@ void GridRenderer::Draw(const CameraView& view) {
 	const glm::mat4 view_projection = view.ViewProjection();
 	const glm::vec3 camera_position = view.position;
 
-	// How far the grid should reach. Tying it to the camera's height above the plane keeps
-	// the amount of grid on screen roughly constant while you zoom, and the far plane is a
-	// hard ceiling: anything past it is clipped, not faded.
+	// The fade has to finish before the far plane, or it ends on a hard circle.
 	const float height = glm::max(std::abs(camera_position.y), settings.cell_size);
 	const float fade_end = glm::min(height * settings.view_distance, FarPlaneOf(projection) * 0.95f);
 	const float fade_start = fade_end * 0.55f;
 
 	g_data.shader->Bind();
 
-	// The vertex stage turns pixels into world-space rays, so it needs the inverse; the
-	// fragment stage projects the point it hit back to a depth, so it needs the forward.
 	g_data.shader->SetUniformMat4("uViewProjection", view_projection);
 	g_data.shader->SetUniformMat4("uInvViewProjection", glm::inverse(view_projection));
 	g_data.shader->SetUniform3f("uCameraPosition", camera_position.x, camera_position.y, camera_position.z);
 
 	g_data.shader->SetUniform1f("uCellSize", glm::max(settings.cell_size, 1e-3f));
-	// The shader takes a logarithm to this base to pick its level of detail, so anything
-	// at or below 1 would mean "never coarsen" - or a division by zero.
+	// The shader takes a logarithm to this base.
 	g_data.shader->SetUniform1f("uPrimaryEvery", glm::max(settings.primary_every, 2.0f));
 	g_data.shader->SetUniform1f("uFadeStart", fade_start);
 	g_data.shader->SetUniform1f("uFadeEnd", fade_end);
@@ -112,6 +97,8 @@ void GridRenderer::Draw(const CameraView& view) {
 								settings.z_axis_color.b);
 	g_data.shader->SetUniform1i("uDrawAxes", settings.draw_axes ? 1 : 0);
 
+	Command::EnableBlend();
 	Command::DrawIndexed(g_data.vao, 6);
+	Command::DisableBlend();
 }
 } // namespace bron

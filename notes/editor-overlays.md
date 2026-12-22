@@ -71,7 +71,7 @@ public:
 | Primitive                                                                                                                    | Space         | State   | For                                                                                              |
 |------------------------------------------------------------------------------------------------------------------------------|---------------|---------|--------------------------------------------------------------------------------------------------|
 | `R2D` quads + text                                                                                                           | screen, world | exists  | labels, rect fills, handles                                                                      |
-| `GridRenderer`                                                                                                               | world         | exists  | ground grid                                                                                      |
+| `GridDrawer`                                                                                                                 | world         | exists  | ground grid                                                                                      |
 | `WorldRenderer::DrawOutline`                                                                                                 | world         | exists  | selection                                                                                        |
 | Line renderer: `Lines::BeginScene(view)`, `DrawLine`, `DrawRect(transform)`, `DrawBox(aabb, transform)`, `DrawFrustum(view)` | world, screen | **new** | canvas rects, bounds, camera frustums, light ranges                                              |
 | Billboard: `R2D::DrawBillboard(position, size, texture, view)` (quad facing the camera, constant pixel size optional)        | world         | **new** | light and camera icons                                                                           |
@@ -100,10 +100,10 @@ Known gap after step 1: the grid is now drawn after the meshes, and still writes
 
 ## Shared 2D layout
 
-Split the tree walk out of `CanvasRenderer` into
+Split the tree walk out of `CanvasLayout` into
 `CanvasLayout::Walk(scene, target_size, visitor(entity, rect, transform))`:
 
-- `CanvasRenderer` uses it to draw.
+- `CanvasLayout` uses it to build quads.
 - A canvas-bounds overlay uses it to outline each rect (and its anchors) with the line renderer.
 - A rect tool hit-tests with `inverse(transform)`.
 
@@ -132,6 +132,6 @@ disagree about where a box is.
 
 ## Open questions
 
-- Should `GridRenderer` move to `Editor/`? Only the editor uses it, but it's a generic primitive.
+- Should `GridDrawer` move to `Editor/`? Only the editor uses it, but it's a generic primitive.
 - Clickable gizmos (reserved ids) or ImGuizmo-style handles through the ImGui draw list for 2D?
 - Expose the line renderer to Lua for game debug drawing?

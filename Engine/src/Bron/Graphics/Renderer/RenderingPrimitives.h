@@ -5,7 +5,7 @@
 namespace bron {
 struct MeshPrimitive {
 	const assets::MeshAsset* mesh;
-	const MaterialBase* material;
+	MaterialBase* material;
 	glm::mat4 transform;
 	i32 entity_id;
 };
@@ -15,6 +15,14 @@ struct QuadPrimitive {
 	glm::vec4 color;
 	Texture* texture;
 	glm::vec4 uv_rect{0, 0, 1, 1}; /// {x, y, width, height}
+	i32 entity_id;
+};
+
+struct LinePrimitive {
+	glm::vec3 a;
+	glm::vec3 b;
+	glm::vec4 color;
+	float thickness_px;
 	i32 entity_id;
 };
 

@@ -20,7 +20,6 @@ add_library(Bron STATIC
         Bron/Graphics/Buffer.cpp
         Bron/Graphics/Texture.cpp
         Bron/Graphics/Framebuffer.cpp
-        Bron/Graphics/LightManagement.cpp
         Bron/Graphics/Phong/PhongMaterial.cpp
         Bron/Scene/ModelLoader.cpp
 
@@ -28,12 +27,15 @@ add_library(Bron STATIC
         Bron/Graphics/Renderer/API.cpp
         Bron/Graphics/Renderer/Command.cpp
         Bron/Graphics/Renderer/SceneRenderer.cpp
-        Bron/Graphics/Renderer/CanvasRenderer.cpp
-        Bron/Graphics/Renderer/WorldRenderer.cpp
-        Bron/Graphics/Renderer/Grid.cpp
+        Bron/Graphics/Renderer/CanvasLayout.cpp
+        Bron/Graphics/Renderer/TextLayout.cpp
+        Bron/Graphics/Renderer/RendererStatistics.cpp
+        Bron/Graphics/Renderer/Drawer/GridDrawer.cpp
         Bron/Graphics/Renderer/RenderingPrimitives.cpp
         Bron/Graphics/Renderer/RenderTarget.cpp
         Bron/Graphics/Renderer/Drawer/QuadBatcher.cpp
+        Bron/Graphics/Renderer/Drawer/MeshDrawer.cpp
+        Bron/Graphics/Renderer/Drawer/LineBatcher.cpp
 
         # Game
         Bron/Game/Manifest.cpp
@@ -68,6 +70,7 @@ add_library(Bron STATIC
         # Desktop backend
         Platform/Desktop/DesktopWindow.cpp
         Platform/Desktop/DesktopInput.cpp
+
         Bron/Scripting/LuaManager.cpp
         Bron/Scripting/LuaRegister.cpp
         Bron/Scene/AssetManager.cpp

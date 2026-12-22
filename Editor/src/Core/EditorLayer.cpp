@@ -60,7 +60,7 @@ EditorLayer::EditorLayer() {
 void EditorLayer::OnAttach() {
 	SceneRenderer::Init();
 	Command::ClearColor({0.0, 0.0, 0.0, 0.5});
-	GridRenderer::Init();
+	GridDrawer::Init();
 
 	// Reopen where the last session left off. Nothing to reopen is fine: the editor
 	// starts with no project, and no asset root, until one is created or opened.
@@ -100,6 +100,7 @@ void EditorLayer::OnEvent(Event& event) {
 
 void EditorLayer::OnUpdate(const Timestep ts) {
 	context_.frame_time = ts;
+	RendererStatistics::Reset();
 
 	for (const auto& panel: ValuesIt(panels_))
 		panel->OnUpdate(ts);
