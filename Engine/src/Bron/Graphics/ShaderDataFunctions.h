@@ -17,7 +17,8 @@ enum class BR_API ShaderDataType : u32 {
 	kMat2,
 	kMat3,
 	kMat4,
-	kBool
+	kBool,
+	kUInt
 };
 
 static u32 ShaderDataTypeSize(ShaderDataType type) {
@@ -46,6 +47,8 @@ static u32 ShaderDataTypeSize(ShaderDataType type) {
 			return 4 * 4 * 4;
 		case ShaderDataType::kBool:
 			return 1;
+		case ShaderDataType::kUInt:
+			return 4;
 	}
 
 	BR_CORE_ASSERT(false, "Invalid shader data type");
@@ -77,6 +80,8 @@ static GLenum ShaderDataTypeToOpenGLType(ShaderDataType type) {
 			return GL_FLOAT;
 		case ShaderDataType::kBool:
 			return GL_UNSIGNED_BYTE;
+		case ShaderDataType::kUInt:
+			return GL_UNSIGNED_INT;
 	}
 
 	BR_CORE_ASSERT(false, "Invalid Shader data type!");
@@ -108,6 +113,7 @@ static u32 ShaderDataTypeElementCount(ShaderDataType type) {
 		case ShaderDataType::kMat4:
 			return 16;
 		case ShaderDataType::kBool:
+		case ShaderDataType::kUInt:
 			return 1;
 	}
 

@@ -2,13 +2,14 @@
 
 #include "Renderer2D.h"
 #include "CanvasRenderer.h"
+#include "Drawer/QuadBatcher.h"
 #include "Command.h"
 #include "WorldRenderer.h"
 
 namespace bron {
 void SceneRenderer::Init() {
 	WorldRenderer::Init();
-	Renderer2D::Init();
+	QuadBatcher::Init();
 }
 
 void SceneRenderer::Draw(Scene& scene, const CameraView& view, const glm::vec2 target_size) {

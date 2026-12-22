@@ -50,13 +50,14 @@ public:
 
 	void EnableBlend() override;
 	void DisableBlend() override;
-	void EnableDepth() override;
-	void DisableDepth() override;
+	void EnableDepthTest() override;
+	void DisableDepthTest() override;
 
 	void SetStencil(StencilFunction func, u32 reference, u32 write_mask) override;
 	void DisableStencil() override;
 
 	void SetColorWrite(bool enabled) override;
+	void SetDepthWrite(bool enabled) override;
 
 	void DrawIndexed(const Ref<VertexArray>& v_array, u32 count) override;
 	void DrawIndexedLines(const Ref<VertexArray>& v_array, u32 count) override;

@@ -48,6 +48,7 @@ struct BR_API BufferElement {
 			case ShaderDataType::kInt4:
 				return 4;
 			case ShaderDataType::kBool:
+			case ShaderDataType::kUInt:
 				return 1;
 		}
 

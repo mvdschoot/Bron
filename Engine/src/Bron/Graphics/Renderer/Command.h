@@ -23,6 +23,7 @@ public:
 	static void DisableStencil();
 
 	static void SetColorWrite(bool enabled);
+	static void SetDepthWrite(bool enabled);
 
 	static void DrawIndexed(const Ref<VertexArray>& v_array, u32 count);
 	static void DrawIndexedLines(const Ref<VertexArray>& v_array, u32 count);

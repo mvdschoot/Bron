@@ -27,11 +27,13 @@ add_library(Bron STATIC
         # Renderers
         Bron/Graphics/Renderer/API.cpp
         Bron/Graphics/Renderer/Command.cpp
-        Bron/Graphics/Renderer/Renderer2D.cpp
         Bron/Graphics/Renderer/SceneRenderer.cpp
         Bron/Graphics/Renderer/CanvasRenderer.cpp
         Bron/Graphics/Renderer/WorldRenderer.cpp
         Bron/Graphics/Renderer/Grid.cpp
+        Bron/Graphics/Renderer/RenderingPrimitives.cpp
+        Bron/Graphics/Renderer/RenderTarget.cpp
+        Bron/Graphics/Renderer/Drawer/QuadBatcher.cpp
 
         # Game
         Bron/Game/Manifest.cpp

@@ -38,14 +38,14 @@ void OpenGLRendererAPI::DisableBlend() {
 	}
 }
 
-void OpenGLRendererAPI::EnableDepth() {
+void OpenGLRendererAPI::EnableDepthTest() {
 	if (!depth_enabled_) {
 		depth_enabled_ = true;
 		glEnable(GL_DEPTH_TEST);
 	}
 }
 
-void OpenGLRendererAPI::DisableDepth() {
+void OpenGLRendererAPI::DisableDepthTest() {
 	if (depth_enabled_) {
 		depth_enabled_ = false;
 		glDisable(GL_DEPTH_TEST);
@@ -84,6 +84,8 @@ void OpenGLRendererAPI::SetColorWrite(const bool enabled) {
 	const GLboolean write = enabled ? GL_TRUE : GL_FALSE;
 	glColorMask(write, write, write, write);
 }
+
+void OpenGLRendererAPI::SetDepthWrite(const bool enabled) { glDepthMask(enabled ? GL_TRUE : GL_FALSE); }
 
 void OpenGLRendererAPI::DrawIndexed(const Ref<VertexArray>& v_array, u32 count) {
 	BR_PROFILE_FUNCTION();

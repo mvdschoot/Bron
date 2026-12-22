@@ -24,6 +24,7 @@ void OpenGLVertexArray::AddVertexBuffer(Ref<VertexBuffer> buffer) {
 			case ShaderDataType::kInt3:
 			case ShaderDataType::kInt4:
 			case ShaderDataType::kBool:
+			case ShaderDataType::kUInt:
 				glVertexAttribIPointer(vertex_buffer_index_, el.GetComponentCount(),
 									   ShaderDataTypeToOpenGLType(el.type), layout.GetStride(),
 									   reinterpret_cast<void*>(el.offset));

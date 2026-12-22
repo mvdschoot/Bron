@@ -16,9 +16,9 @@ void Command::EnableBlend() { renderer_api_->EnableBlend(); }
 
 void Command::DisableBlend() { renderer_api_->DisableBlend(); }
 
-void Command::EnableDepth() { renderer_api_->EnableDepth(); }
+void Command::EnableDepth() { renderer_api_->EnableDepthTest(); }
 
-void Command::DisableDepth() { renderer_api_->DisableDepth(); }
+void Command::DisableDepth() { renderer_api_->DisableDepthTest(); }
 
 void Command::SetStencil(API::StencilFunction func, u32 reference, u32 write_mask) {
 	renderer_api_->SetStencil(func, reference, write_mask);
@@ -27,6 +27,8 @@ void Command::SetStencil(API::StencilFunction func, u32 reference, u32 write_mas
 void Command::DisableStencil() { renderer_api_->DisableStencil(); }
 
 void Command::SetColorWrite(const bool enabled) { renderer_api_->SetColorWrite(enabled); }
+
+void Command::SetDepthWrite(const bool enabled) { renderer_api_->SetDepthWrite(enabled); }
 
 void Command::DrawIndexed(const Ref<VertexArray>& v_array, u32 count) { renderer_api_->DrawIndexed(v_array, count); }
 

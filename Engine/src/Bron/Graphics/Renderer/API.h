@@ -30,10 +30,10 @@ public:
 	/// Alpha blending (src alpha, one minus src alpha), for see-through draws such as 2D and the grid.
 	virtual void EnableBlend() = 0;
 	virtual void DisableBlend() = 0;
-	virtual void EnableDepth() = 0;
+	virtual void EnableDepthTest() = 0;
 	/// Turns the depth test off, for passes that must not be cut into by the geometry they
 	/// are drawn over.
-	virtual void DisableDepth() = 0;
+	virtual void DisableDepthTest() = 0;
 
 	/// Enables the stencil test. 'reference' is both what the test compares against and
 	/// what a passing fragment writes; 'write_mask' of 0 tests without writing.
@@ -43,6 +43,11 @@ public:
 	/// Masks colour writes to every attachment at once - for passes that only exist to
 	/// fill the depth or stencil buffer.
 	virtual void SetColorWrite(bool enabled) = 0;
+
+	/// Masks depth writes, leaving the depth test as it is - for see-through passes that
+	/// must be hidden by what is in front without hiding what is drawn after them.
+	/// Rests at on: glClear does not clear a write-masked depth buffer.
+	virtual void SetDepthWrite(bool enabled) = 0;
 
 	virtual void DrawIndexed(const Ref<VertexArray>& v_array, u32 count) = 0;
 	virtual void DrawIndexedLines(const Ref<VertexArray>& v_array, u32 count) = 0;
