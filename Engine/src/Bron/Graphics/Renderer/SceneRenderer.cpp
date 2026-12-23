@@ -95,9 +95,12 @@ void SceneRenderer::DrawScreen(Scene& scene, const glm::vec2 target_size) {
 	for (const entt::entity entity: canvases) {
 		const CanvasComponent& canvas = scene.reg.get<CanvasComponent>(entity);
 
-		// The reference height fills the target, and the width follows the target's aspect,
-		// so anchors reach the real edges of the screen.
-		const float scale = canvas.reference_size.y > 0.0f ? target_size.y / canvas.reference_size.y : 1.0f;
+		// The tighter axis sets the scale, so the whole reference size always fits. The other axis
+		// gets the leftover room as extra canvas, so anchors reach the real edges of the screen.
+		const glm::vec2 reference = canvas.reference_size;
+		const float scale = reference.x > 0.0f && reference.y > 0.0f
+									? std::min(target_size.x / reference.x, target_size.y / reference.y)
+									: 1.0f;
 		if (scale <= 0.0f)
 			continue;
 

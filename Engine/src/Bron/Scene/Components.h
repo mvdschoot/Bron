@@ -272,9 +272,9 @@ struct CanvasComponent {
 	Mode mode = Mode::kScreenSpace;
 
 	/// The size the UI is designed at. In world space it is the root rect that
-	/// RectTransformComponents resolve against. In screen space only its height counts:
-	/// the canvas is scaled so that height fills the screen, and its width follows the
-	/// screen's aspect. The root rect always starts at (0, 0).
+	/// RectTransformComponents resolve against. In screen space it is the minimum size:
+	/// the canvas is scaled uniformly until it just fits the screen, then extended along
+	/// the other axis to fill it. The root rect always starts at (0, 0).
 	glm::vec2 reference_size = {1920.0f, 1080.0f};
 
 	/// 100.0f canvas pixels = 1 world-space unit

@@ -100,14 +100,14 @@ Known gap after step 1: the grid is now drawn after the meshes, and still writes
 
 ## Shared 2D layout
 
-Split the tree walk out of `CanvasLayout` into
-`CanvasLayout::Walk(scene, target_size, visitor(entity, rect, transform))`:
+`CanvasLayout::Build(scene, target_size)` returns every 2D element as `{entity, rect, transform}`, in draw order (see
+`notes/ui-plan.md`):
 
-- `CanvasLayout` uses it to build quads.
+- `SceneRenderer` turns the elements into quads.
 - A canvas-bounds overlay uses it to outline each rect (and its anchors) with the line renderer.
-- A rect tool hit-tests with `inverse(transform)`.
+- `HitTest` finds the element under the mouse with `inverse(transform)`.
 
-The screen-space scaling (reference height fills the target) then exists once, so the editor and the renderer can't
+The screen-space scaling (the reference size always fits the target) then exists once, so the editor and the renderer can't
 disagree about where a box is.
 
 ## ImGui draw list or engine primitives

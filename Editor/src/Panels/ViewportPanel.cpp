@@ -141,7 +141,6 @@ void ViewportPanel::Resize(const ImVec2 size) {
 		return;
 
 	viewport_size_ = size;
-	viewport_position_ = ImGui::GetCursorScreenPos();
 
 	spec_.width = static_cast<uint32_t>(size.x);
 	spec_.height = static_cast<uint32_t>(size.y);
@@ -149,8 +148,10 @@ void ViewportPanel::Resize(const ImVec2 size) {
 }
 
 void ViewportPanel::ImGuiContent() {
-	// The position of these 2 lines in this function is very important,
+	// The position of these lines in this function is very important,
 	// It sets the viewport position and size, which changes based on location in this function.
+	// Outside Resize, since moving the panel changes the position but not the size.
+	viewport_position_ = ImGui::GetCursorScreenPos();
 	const ImVec2 available = ImGui::GetContentRegionAvail();
 	Resize(available);
 
