@@ -100,8 +100,8 @@ Known gap after step 1: the grid is now drawn after the meshes, and still writes
 
 ## Shared 2D layout
 
-`CanvasLayout::Build(scene, target_size)` returns every 2D element as `{entity, rect, transform}`, in draw order (see
-`notes/ui-plan.md`):
+`CanvasLayout::LayoutScreenSpaceCanvases(scene, target_size)` returns every 2D element as `{entity, rect, transform}`,
+in draw order (see `notes/ui-plan.md`):
 
 - `SceneRenderer` turns the elements into quads.
 - A canvas-bounds overlay uses it to outline each rect (and its anchors) with the line renderer.

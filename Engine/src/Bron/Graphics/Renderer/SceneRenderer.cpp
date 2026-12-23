@@ -3,6 +3,7 @@
 #include "CanvasLayout.h"
 #include "Command.h"
 #include "RenderingPrimitives.h"
+#include "TextLayout.h"
 #include "Drawer/MeshDrawer.h"
 #include "Drawer/QuadBatcher.h"
 #include "Drawer/LineBatcher.h"
@@ -11,7 +12,6 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
-#include <algorithm>
 #include <vector>
 
 namespace bron {
@@ -22,6 +22,43 @@ Ref<MaterialBase> missing_material;
 MaterialBase* ResolveMaterial(const assets::AssetHandle& handle) {
 	const Ref<assets::MaterialAsset> material = assets::AssetManager::Instance().Get<assets::MaterialAsset>(handle);
 	return material ? material->material.get() : missing_material.get();
+}
+
+glm::mat4 Placement(const glm::mat4& transform, const Box2D& rect) {
+	return glm::scale(glm::translate(transform, glm::vec3(rect.min, 0.0f)), glm::vec3(rect.max - rect.min, 1.0f));
+}
+
+std::vector<QuadPrimitive> ToQuads(const Scene& scene, const std::vector<LayoutElement>& elements) {
+	std::vector<QuadPrimitive> quads;
+	for (const auto& [entity, rect, transform]: elements) {
+		const i32 entity_id = static_cast<i32>(entity);
+
+		if (const Box2DComponent* box = scene.reg.try_get<Box2DComponent>(entity)) {
+			quads.push_back(QuadPrimitive{.transform = Placement(transform, rect),
+										  .color = box->color,
+										  .texture = nullptr,
+										  .uv_rect = {0.0f, 0.0f, 1.0f, 1.0f},
+										  .entity_id = entity_id});
+		}
+
+		if (const Text2DComponent* text = scene.reg.try_get<Text2DComponent>(entity)) {
+			// Null for a deleted font, or a memory-only one from a previous session.
+			const Ref<assets::FontAsset> font = assets::AssetManager::Instance().Get<assets::FontAsset>(text->font);
+			if (font == nullptr)
+				continue;
+
+			const glm::vec2 atlas_size(font->texture->GetWidth(), font->texture->GetHeight());
+			for (const LayoutGlyph& glyph: TextLayout::Build(text->text, *font, text->font_size, rect).glyphs) {
+				quads.push_back(
+						QuadPrimitive{.transform = Placement(transform, glyph.rect),
+									  .color = text->color,
+									  .texture = font->texture.get(),
+									  .uv_rect = glm::vec4(glyph.atlas_location) / glm::vec4(atlas_size, atlas_size),
+									  .entity_id = entity_id});
+			}
+		}
+	}
+	return quads;
 }
 } // namespace
 
@@ -74,40 +111,18 @@ void SceneRenderer::DrawWorld(Scene& scene, const CameraView& view) {
 
 		const glm::mat4 pixels_to_world =
 				glm::scale(scene.WorldTransform(entity), glm::vec3(1.0f / canvas.pixels_per_unit));
-		for (const QuadPrimitive& quad: CanvasLayout::Layout(scene, entity, canvas.reference_size, pixels_to_world))
+		const std::vector<LayoutElement> elements =
+				CanvasLayout::LayoutSingleCanvas(scene, entity, canvas.reference_size, pixels_to_world);
+		for (const QuadPrimitive& quad: ToQuads(scene, elements))
 			QuadBatcher::Submit(quad);
 	}
 	QuadBatcher::End();
 }
 
 void SceneRenderer::DrawScreen(Scene& scene, const glm::vec2 target_size) {
-	std::vector<entt::entity> canvases;
-	for (const auto [entity, canvas]: scene.reg.view<const CanvasComponent>().each()) {
-		if (canvas.mode == CanvasComponent::Mode::kScreenSpace && scene.IsVisible(entity))
-			canvases.push_back(entity);
-	}
-
-	// Stable, so canvases sharing a sort_order keep one order from frame to frame.
-	std::ranges::stable_sort(canvases, {},
-							 [&](const entt::entity e) { return scene.reg.get<CanvasComponent>(e).sort_order; });
-
 	QuadBatcher::Begin(target_size);
-	for (const entt::entity entity: canvases) {
-		const CanvasComponent& canvas = scene.reg.get<CanvasComponent>(entity);
-
-		// The tighter axis sets the scale, so the whole reference size always fits. The other axis
-		// gets the leftover room as extra canvas, so anchors reach the real edges of the screen.
-		const glm::vec2 reference = canvas.reference_size;
-		const float scale = reference.x > 0.0f && reference.y > 0.0f
-									? std::min(target_size.x / reference.x, target_size.y / reference.y)
-									: 1.0f;
-		if (scale <= 0.0f)
-			continue;
-
-		const glm::mat4 scaling = glm::scale(glm::mat4(1.0f), glm::vec3(scale, scale, 1.0f));
-		for (const QuadPrimitive& quad: CanvasLayout::Layout(scene, entity, target_size / scale, scaling))
-			QuadBatcher::Submit(quad);
-	}
+	for (const QuadPrimitive& quad: ToQuads(scene, CanvasLayout::LayoutScreenSpaceCanvases(scene, target_size)))
+		QuadBatcher::Submit(quad);
 	QuadBatcher::End();
 }
 } // namespace bron

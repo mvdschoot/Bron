@@ -31,6 +31,8 @@
 #include "Bron/Scene/Scene.h"
 #include "Bron/Scene/Components.h"
 
+#include "Bron/UI/HitTest.h"
+
 #include "Bron/Util/Util.h"
 
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Bron/Core/Core.h"
-#include "RenderingPrimitives.h"
+#include "Bron/Scene/Asset.h"
+#include "Bron/Scene/Components.h"
 
 #include <glm/glm.hpp>
 
@@ -9,15 +9,16 @@
 #include <vector>
 
 namespace bron {
-namespace assets {
-struct FontAsset;
-}
+struct LayoutGlyph {
+	Box2D rect;
+	glm::ivec4 atlas_location; // x, y, width, height
+};
 
-class TextLayout {
-public:
-	/// The first baseline starts at the origin of the space 'transform' maps from and runs
-	/// along +x; each '\n' moves down one line. 'font_size' is in that same space.
-	static std::vector<QuadPrimitive> Layout(std::string_view text, const assets::FontAsset& font, float font_size,
-											 const glm::vec4& color, const glm::mat4& transform, i32 entity_id);
+struct TextLayout {
+	std::vector<LayoutGlyph> glyphs;
+	std::vector<Box2D> lines;
+
+	// Text that doesn't fit runs out of 'rect'.
+	static TextLayout Build(std::string_view text, const assets::FontAsset& font, float font_size, const Box2D& rect);
 };
 } // namespace bron

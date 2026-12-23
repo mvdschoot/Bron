@@ -1,23 +1,28 @@
 #include "TextLayout.h"
 
-#include "Bron/Scene/Asset.h"
-
-#include <glm/gtc/matrix_transform.hpp>
-
 namespace bron {
-std::vector<QuadPrimitive> TextLayout::Layout(const std::string_view text, const assets::FontAsset& font,
-											  const float font_size, const glm::vec4& color, const glm::mat4& transform,
-											  const i32 entity_id) {
-	std::vector<QuadPrimitive> quads;
-	quads.reserve(text.size());
+namespace {
+// Fraction of the line height below the baseline.
+constexpr float kDescent = 0.25f;
+} // namespace
 
-	const glm::vec2 atlas_size(font.texture->GetWidth(), font.texture->GetHeight());
+TextLayout TextLayout::Build(const std::string_view text, const assets::FontAsset& font, const float font_size,
+							 const Box2D& rect) {
+	TextLayout layout;
+	layout.glyphs.reserve(text.size());
+
 	const float scale = font_size / font.font_size;
-	glm::vec2 pen(0.0f);
+	glm::vec2 pen(rect.min.x, rect.max.y - font_size);
+
+	const auto end_line = [&] {
+		const float bottom = pen.y - kDescent * font_size;
+		layout.lines.push_back(Box2D{.min = {rect.min.x, bottom}, .max = {pen.x, bottom + font_size}});
+	};
 
 	for (const char c: text) {
 		if (c == '\n') {
-			pen = {0.0f, pen.y - font_size};
+			end_line();
+			pen = {rect.min.x, pen.y - font_size};
 			continue;
 		}
 
@@ -28,19 +33,14 @@ std::vector<QuadPrimitive> TextLayout::Layout(const std::string_view text, const
 		const assets::FontAsset::Character& glyph = it->second;
 		const glm::vec2 size = glm::vec2(glyph.location.z, glyph.location.w) * scale;
 		const glm::vec2 origin = pen + glm::vec2(glyph.bearing.x, -glyph.bearing.y) * scale;
-		const glm::mat4 placement =
-				glm::scale(glm::translate(transform, glm::vec3(origin, 0.0f)), glm::vec3(size, 1.0f));
-
-		quads.push_back(QuadPrimitive{.transform = placement,
-									  .color = color,
-									  .texture = font.texture.get(),
-									  .uv_rect = glm::vec4(glyph.location) / glm::vec4(atlas_size, atlas_size),
-									  .entity_id = entity_id});
+		layout.glyphs.push_back(
+				LayoutGlyph{.rect = {.min = origin, .max = origin + size}, .atlas_location = glyph.location});
 
 		// FreeType advances are in 1/64 pixel.
 		pen.x += static_cast<float>(glyph.advance >> 6) * scale;
 	}
+	end_line();
 
-	return quads;
+	return layout;
 }
 } // namespace bron

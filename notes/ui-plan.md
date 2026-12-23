@@ -24,25 +24,26 @@ Scene entities --> CanvasLayout --> elements (rect + transform, in draw order)
 
 ## The core: `Engine/src/Bron/UI/`
 
-### 1. CanvasLayout: where is everything?
-Today `CanvasLayout.cpp` calculates rects and makes quads in one go, and the rects are thrown away. I split that:
+### 1. CanvasLayout: where is everything? (code done)
+`CanvasLayout.cpp` used to calculate rects and make quads in one go. Those are now split:
 ```cpp
 struct LayoutElement {
     entt::entity entity;
     Box2D rect;            // canvas pixels
     glm::mat4 transform;   // canvas pixels -> target pixels
 };
-std::vector<LayoutElement> CanvasLayout::Build(const Scene&, glm::vec2 target_size);
+std::vector<LayoutElement> CanvasLayout::LayoutScreenSpaceCanvases(Scene&, glm::vec2 target_size);
 ```
-- `CanvasLayout` keeps only the rects. Turning elements into quads becomes a local function in `SceneRenderer.cpp`. It is not a drawer: drawers own GPU state, and this has none.
-- Nobody stores the rects. Drawing and hit testing each call `Build`, so they cannot go stale, and two viewports of different sizes both get the right answer.
+- `CanvasLayout` keeps only the rects. Turning elements into quads is `ToQuads`, a local function in `SceneRenderer.cpp`. It is not a drawer: drawers own GPU state, and this has none.
+- Nobody stores the rects. Drawing and hit testing each calculate them, so they cannot go stale, and two viewports of different sizes both get the right answer.
 - The list is in draw order: canvases by `sort_order`, parents before children. The last hit is therefore the one on top.
-- The canvas sorting and the `min` scaling now in `SceneRenderer::DrawScreen` move here, so drawing and clicking cannot disagree.
-- Screen-space canvases first. World-space ones share the same tree walk for drawing, but testing them needs a ray from the camera, so that comes later. `RectTool` will also need the parent's rect and transform; add those then.
+- The canvas sorting and the `min` scaling from `SceneRenderer::DrawScreen` moved here, so drawing and clicking cannot disagree.
+- Screen-space canvases first. World-space ones are drawn through `LayoutSingleCanvas`, which shares the same tree walk, but testing them needs a ray from the camera, so that comes later. `RectTool` will also need the parent's rect and transform; add those then.
 
-### 2. HitTest: what is under the mouse?
+### 2. HitTest: what is under the mouse? (code done, nothing calls it yet)
+A free function in `Engine/src/Bron/UI/HitTest.h`, since it has no state.
 ```cpp
-entt::entity HitTest(const Scene&, glm::vec2 target_size, glm::vec2 mouse);   // target pixels, origin bottom-left
+entt::entity HitTest(Scene&, glm::vec2 target_size, glm::vec2 mouse);   // target pixels, origin bottom-left
 ```
 - Walks the elements backwards and returns the first hit, or `entt::null`.
 - Rotated boxes are hard to test, so we do the reverse: move the *mouse* into the element's own space, where its rect is straight again. Then it is a simple min/max check. A zero scale has no inverse and counts as "no hit".
@@ -50,7 +51,7 @@ entt::entity HitTest(const Scene&, glm::vec2 target_size, glm::vec2 mouse);   //
   - **Box, image, button:** the whole rect.
   - **Only text:** the text's line boxes, not the rect. Empty space in a large text box is not a hit, and text that runs outside its rect still is.
   - **Empty container:** never.
-- `TextLayout::LineBoxes(text, font, font_size)` gives one box per line: as wide as the line, one `font_size` tall. Not per letter, or the mouse would fall through the gaps between letters.
+- `TextLayout::Build(text, font, font_size, rect)` gives the glyphs and one box per line, and no quads; `ToQuads` makes those. A line box is as wide as the line, one `font_size` tall. Not per letter, or the mouse would fall through the gaps between letters.
 - No per-pixel test. If an image with a transparent shape ever needs it, look up the alpha of its texture at the hit point, as an option on `ImageComponent`.
 - 3D meshes keep the existing entity-id picking, used when `HitTest` finds nothing. It does not work for the game: the Runtime draws straight to the window and has no id buffer.
 
@@ -96,7 +97,7 @@ It is registered on `RectTransformComponent`, so everything 2D gets it.
 - **Who gets a click:** ImGuizmo, handles, the selected body (its whole rect, also for text), other 2D elements, then 3D. Clicking the selected body without dragging selects what is on top there, so children stay reachable.
 
 ### 7. Text that fits its box
-- `TextLayout` gets `Break` (split into lines at spaces for a maximum width) and `Measure` (size of the result). `LineBoxes` from step 2 follows the same wrapping and alignment.
+- `TextLayout` gets `Break` (split into lines at spaces for a maximum width) and `Measure` (size of the result). The line boxes from step 2 follow the same wrapping and alignment.
 - `Text2DComponent` gets `wrap`, `align_x` and `align_y`. Old files lack these fields and the current JSON macro throws on that, so I switch it to the version with defaults.
 - Defaults keep old scenes looking the same (no wrap, top left). New text gets wrap on and a wider starting box.
 

@@ -37,6 +37,9 @@ add_library(Bron STATIC
         Bron/Graphics/Renderer/Drawer/MeshDrawer.cpp
         Bron/Graphics/Renderer/Drawer/LineBatcher.cpp
 
+        # UI
+        Bron/UI/HitTest.cpp
+
         # Game
         Bron/Game/Manifest.cpp
 
