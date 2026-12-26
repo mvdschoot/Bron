@@ -25,8 +25,6 @@ place where that happens.
 
 ## Engine
 
-The full class. It is built in parts, see the steps.
-
 ```cpp
 class MouseInteraction {
     void Begin(glm::vec2 mouse);
@@ -35,7 +33,7 @@ class MouseInteraction {
     void End();                                   // updates hovered; reports enter, leave and drag
 
     bool Press(MouseCode button);     // true if there was an item to take it
-    bool Release(MouseCode button);   // true if this button had pressed an item
+    bool Release(MouseCode button);   // true if Press took this button
     void Cancel();                    // forgets hovered and pressed, and tells nobody
 
     bool IsHovered(const MouseTarget& owner, u32 id) const;
@@ -56,6 +54,8 @@ class MouseTarget {   // everything does nothing by default
 - **Custom hit testing** is doing any test you like, and calling `SubmitHit` if the mouse is on the item.
 - **`OnDrag`** gets the distance since the press, not since the last frame. Otherwise a corner that stops at a minimum
   size would no longer line up with the mouse when you drag back.
+- **A second button** during a press is taken too, but no owner is told. `Release` returns what `Press` returned for
+  that button, also after a `Cancel`, so the game never gets a release without its press.
 - **`Cancel`** is for when the items no longer exist, such as when play mode stops.
 - **`id`** is a plain number that only its owner understands, like `entity_id` in the drawing primitives.
 - There is one `MouseInteraction` per surface: the viewport's image, or the game window. Layers that draw on the same
@@ -64,12 +64,27 @@ class MouseTarget {   // everything does nothing by default
 
 ## From a scene to items
 
-`SubmitScreenSpaceCanvases(scene, target_size, owner, mouse, filter)` goes through the elements of `CanvasLayout` and
-submits those that `filter` lets through. An element submits its rect or, if all it draws is text, one rect per line.
+```cpp
+void SubmitScreenSpaceCanvases(Scene& scene, glm::vec2 target_size, MouseTarget& owner, MouseInteraction& mouse,
+                               const std::function<bool(entt::entity)>& filter);
+```
 
-- **While playing**, in the editor and the runtime alike, an element is submitted if it has an `on_press` script or
-  blocks the mouse.
-- **While editing**, it is submitted if it draws something, so that everything visible can be selected.
+This goes through the elements of `CanvasLayout` and submits those that `filter` lets through, with the entity as id. An
+element submits its rect or, if all it draws is text, one rect per line.
+
+The filter is a predicate and not an enum, so the engine does not have to know what "editing" is:
+
+- **While playing**, in the editor and the runtime alike, it is `IsClickable(scene, entity)` from the engine: the
+  element has an `on_press` script or blocks the mouse. Later rules, such as disabled buttons, go here.
+- **While editing**, it is a function in the editor: the element draws something, so everything visible can be selected.
+
+What a filter does exactly:
+
+- It looks at one element at a time. The children of an element that is filtered out are still checked, because a button
+  is often inside an empty element that cannot be clicked itself.
+- An element that is filtered out is not there for the mouse. The click goes to whatever lies below it.
+- It knows nothing about the mouse. `SubmitRect` checks that afterwards.
+- It never sees hidden elements. `CanvasLayout` already skips those, with their children.
 
 This solves two problems:
 
@@ -94,7 +109,7 @@ mouse_.End();
 ```
 
 - **Again before a press or release**, because the mouse can have moved since the frame was drawn. This needs the
-  current position from a new `Input::MousePosition()`, as ImGui only updates its own once per frame.
+  current position from `Input::MousePosition()`, as ImGui only updates its own once per frame.
 - **The viewport owns the scene's entities.** Its `OnPress` selects while editing, and calls `CallOnPress` while
   playing.
 - **An overlay owns its own items**, and knows what they do. A new overlay needs no change in the viewport. Overlays
@@ -124,28 +139,32 @@ mouse_.End();
 ## Done
 
 - `CanvasLayout` calculates where 2D elements are, for drawing and hit testing alike. Nothing is stored.
-- `HitTest` finds the topmost element that draws something. `SubmitScreenSpaceCanvases` will replace it.
+- The engine side of this plan. Nothing in the editor or the runtime uses it yet.
+  - `MouseInteraction` and `MouseTarget`.
+  - `SubmitScreenSpaceCanvases` and `IsClickable`, which replace `HitTest`.
+  - `blocks_mouse` on `Box2DComponent`. Scenes saved without it still load.
+  - `HasOnPress(entity)` and `CallOnPress(entity)` in `LuaManager`. The second runs `on_press(self)` on an element's
+    scripts.
+  - `Input::MousePosition()`, relative to the window, (0, 0) being its top-left corner.
 - Double-clicking a 2D entity in the hierarchy no longer reads a `TransformComponent` it does not have.
 
 ## Steps
 
-Each part of `MouseInteraction` is added when something first uses it.
+What is left is in the editor and the runtime.
 
-1. **Select in the editor.** `MouseInteraction` with `hovered` and `Press`, `SubmitScreenSpaceCanvases` instead of
-   `HitTest`, and the viewport as owner of the scene's entities.
+1. **Select in the editor.** The viewport gets a `MouseInteraction`, submits the scene and owns its entities.
 2. **Show the selection.** An outline around the selected 2D element, drawn as an overlay with `LineBatcher`. It has to
    set `entity_id` to -1: left out, it is 0, which is a real entity.
 3. **`on_press` while playing in the editor.**
-   - `CallOnPress(entity)` in `LuaManager` runs `on_press` on an element's scripts.
-   - `blocks_mouse` on `Box2DComponent`. Scenes saved without it must still load, and the JSON macro used now fails on a
-     missing field.
-   - `pressed`, `Release` and `Cancel`. The game gets neither the press nor the release of a button, so pressing it does
-     not also fire a gun. Stopping play mode calls `Cancel`.
+   - The viewport filters with `IsClickable`, and its `OnPress` calls `CallOnPress`.
+   - `blocks_mouse` gets a checkbox in the inspector.
+   - The game gets neither the press nor the release of a button, so pressing it does not also fire a gun. Stopping play
+     mode calls `Cancel`.
    - `EditorLayer` now sends a release only to the hovered panel. It has to go to the panel that got the press, or
      `pressed` is never cleared.
 4. **`on_press` in the runtime.**
-5. **Dragging**, with the first resize handle: `OnDrag` and `ViewportOverlay::SubmitItems`.
-6. **Hover**, with the first thing that lights up: `OnEnter`, `OnLeave` and `IsHovered`.
+5. **Dragging**, with the first resize handle: `ViewportOverlay::SubmitItems`.
+6. **Hover**, with the first thing that lights up.
 
 ## Checks
 

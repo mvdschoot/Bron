@@ -4,11 +4,15 @@
 #include "KeyCodes.h"
 #include "MouseCodes.h"
 
+#include <glm/glm.hpp>
+
 namespace bron {
 class Input {
 public:
 	static bool IsKeyPressed(KeyCode key);
 	static bool IsMousePressed(MouseCode code);
+	// Relative to the window, (0, 0) being its top-left corner, as in MouseMovedEvent.
+	static glm::vec2 MousePosition();
 	static void SetBlocked(bool blocked);
 
 private:

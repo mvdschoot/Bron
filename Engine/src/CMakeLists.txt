@@ -38,7 +38,8 @@ add_library(Bron STATIC
         Bron/Graphics/Renderer/Drawer/LineBatcher.cpp
 
         # UI
-        Bron/UI/HitTest.cpp
+        Bron/UI/MouseInteraction.cpp
+        Bron/UI/CanvasMouseInput.cpp
 
         # Game
         Bron/Game/Manifest.cpp

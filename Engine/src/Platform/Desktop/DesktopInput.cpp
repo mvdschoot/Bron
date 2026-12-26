@@ -22,5 +22,11 @@ bool Input::IsMousePressed(MouseCode code) {
 	return state == GLFW_PRESS;
 }
 
+glm::vec2 Input::MousePosition() {
+	double x = 0.0, y = 0.0;
+	glfwGetCursorPos(Application::GetWindow()->GetWindowPointer(), &x, &y);
+	return {x, y};
+}
+
 void Input::SetBlocked(bool blocked) { blocked_ = blocked; }
 } // namespace bron

@@ -357,8 +357,10 @@ struct ComponentTraits<Text2DComponent> : DefaultComponentTraits {
 // Fills its rect with a colour.
 struct Box2DComponent {
 	glm::vec4 color{1.0f};
+	// Off, the mouse goes through it to what lies below, unless it has an on_press script.
+	bool blocks_mouse = false;
 
-	NLOHMANN_DEFINE_TYPE_INTRUSIVE(Box2DComponent, color);
+	NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(Box2DComponent, color, blocks_mouse);
 };
 
 template<>
