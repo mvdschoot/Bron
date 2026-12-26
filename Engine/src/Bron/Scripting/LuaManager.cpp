@@ -37,7 +37,7 @@ struct Script {
 	sol::table metatable;
 	std::vector<ScriptInstance> instances;
 
-	sol::protected_function on_update, on_start, on_destroy, on_event;
+	sol::protected_function on_update, on_start, on_destroy, on_event, on_press;
 };
 
 struct State {
@@ -156,7 +156,8 @@ Script* FindOrLoad(State& state, const assets::AssetHandle& handle) {
 																  .on_update = Callback(klass, "on_update", absolute),
 																  .on_start = Callback(klass, "on_start", absolute),
 																  .on_destroy = Callback(klass, "on_destroy", absolute),
-																  .on_event = Callback(klass, "on_event", absolute)});
+																  .on_event = Callback(klass, "on_event", absolute),
+																  .on_press = Callback(klass, "on_press", absolute)});
 	return &it->second;
 }
 } // namespace
@@ -258,6 +259,25 @@ void LuaManager::OnEvent(Event& event) {
 	}
 
 	CallAll(*state_, &Script::on_event, lua_event);
+}
+
+bool LuaManager::HasOnPress(const entt::entity entity) const {
+	return std::ranges::any_of(std::views::values(state_->scripts), [entity](const Script& script) {
+		return script.on_press.valid() &&
+			   std::ranges::find(script.instances, entity, &ScriptInstance::entity) != script.instances.end();
+	});
+}
+
+void LuaManager::CallOnPress(const entt::entity entity) const {
+	for (Script& script: std::views::values(state_->scripts)) {
+		if (!script.on_press.valid())
+			continue;
+
+		ScriptInstance* instance =
+				Find(script.instances, [entity](const ScriptInstance& item) { return item.entity == entity; });
+		if (instance != nullptr && !instance->faulted)
+			Call(script, script.on_press, *instance);
+	}
 }
 
 void LuaManager::SetReceiveMouseInput(bool receive_input) const { state_->input.receive_mouse_input = receive_input; }

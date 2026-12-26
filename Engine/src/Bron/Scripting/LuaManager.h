@@ -50,6 +50,9 @@ public:
 	void OnDestroy();
 	void OnEvent(Event& event);
 
+	[[nodiscard]] bool HasOnPress(entt::entity entity) const;
+	void CallOnPress(entt::entity entity) const;
+
 	void SetReceiveMouseInput(bool receive_input) const;
 	void SetReceiveKeyboardInput(bool receive_input) const;
 
