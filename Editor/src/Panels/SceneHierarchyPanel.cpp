@@ -113,7 +113,9 @@ void SceneHierarchyPanel::DrawNode(const entt::entity entity) {
 	if (IsItemClicked() && !IsItemToggledOpen())
 		context_.selection = entity;
 
-	if (IsItemHovered() && IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+	if (IsItemHovered() && IsMouseDoubleClicked(ImGuiMouseButton_Left) &&
+		context_.active_scene->reg.all_of<TransformComponent>(context_.selection)) {
+
 		const glm::vec3& position = context_.active_scene->reg.get<TransformComponent>(context_.selection).position;
 		context_.camera_3d.Focus(position);
 	}
