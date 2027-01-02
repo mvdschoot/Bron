@@ -9,8 +9,8 @@
 
 namespace bron {
 namespace {
-bool DrawsOnlyText(const Scene& scene, const entt::entity entity) {
-	return scene.reg.all_of<Text2DComponent>(entity) && !scene.reg.all_of<Box2DComponent>(entity);
+bool IsWholeRectHit(const Scene& scene, const entt::entity entity) {
+	return scene.reg.all_of<Box2DComponent>(entity) || !scene.reg.any_of<Text2DComponent, Line2DComponent>(entity);
 }
 
 std::vector<Box2D> TextLineRects(const Text2DComponent& text, const Box2D& element_rect) {
@@ -29,12 +29,19 @@ void SubmitScreenSpaceCanvases(Scene& scene, const glm::vec2 target_size, MouseT
 			continue;
 
 		const u32 id = static_cast<u32>(element.entity);
-		if (DrawsOnlyText(scene, element.entity)) {
-			const Text2DComponent& text = scene.reg.get<Text2DComponent>(element.entity);
-			for (const Box2D& line: TextLineRects(text, element.rect))
-				mouse.SubmitRect(owner, id, line, element.transform);
-		} else {
+		if (IsWholeRectHit(scene, element.entity)) {
 			mouse.SubmitRect(owner, id, element.rect, element.transform);
+			continue;
+		}
+
+		if (const Line2DComponent* line = scene.reg.try_get<Line2DComponent>(element.entity)) {
+			constexpr Box2D kUnitSquare{.min = {0.0f, 0.0f}, .max = {1.0f, 1.0f}};
+			mouse.SubmitRect(owner, id, kUnitSquare, element.transform * line->UnitSquareToLine(element.rect));
+		}
+
+		if (const Text2DComponent* text = scene.reg.try_get<Text2DComponent>(element.entity)) {
+			for (const Box2D& text_line: TextLineRects(*text, element.rect))
+				mouse.SubmitRect(owner, id, text_line, element.transform);
 		}
 	}
 }

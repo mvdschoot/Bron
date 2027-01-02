@@ -68,6 +68,10 @@ void SceneHierarchyPanel::DrawAddMenu() {
 		PlaceEntity(light);
 	}
 
+	if (MenuItem("Line 3D")) {
+		PlaceEntity(context_.active_scene->CreateLine3D());
+	}
+
 	if (MenuItem("Model")) {
 		std::filesystem::path path = ModelPicker();
 		if (!path.empty()) {
@@ -85,6 +89,9 @@ void SceneHierarchyPanel::DrawAddMenu() {
 	}
 	if (MenuItem("Box 2D")) {
 		PlaceEntity(context_.active_scene->CreateBox(context_.selection));
+	}
+	if (MenuItem("Line 2D")) {
+		PlaceEntity(context_.active_scene->CreateLine2D(context_.selection));
 	}
 
 	EndPopup();

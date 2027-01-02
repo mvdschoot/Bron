@@ -45,9 +45,11 @@ public:
 	// Loads the model at 'path' through the asset manager and instantiates it.
 	entt::entity CreateModel(const std::filesystem::path& path, MaterialWorkflow workflow = kPhong);
 	entt::entity CreatePointLight();
+	entt::entity CreateLine3D();
 	entt::entity CreateCanvas();
 	entt::entity CreateText(entt::entity parent, assets::AssetHandle font);
 	entt::entity CreateBox(entt::entity parent);
+	entt::entity CreateLine2D(entt::entity parent);
 
 	// The entity holding the CameraComponent the scene is meant to be looked through,
 	// or entt::null when it has no camera at all.

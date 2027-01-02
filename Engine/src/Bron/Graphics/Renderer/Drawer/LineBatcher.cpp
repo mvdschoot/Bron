@@ -87,6 +87,10 @@ void LineBatcher::Begin(const CameraView& view, const glm::vec2 target_size, con
 			Command::EnableDepth();
 			Command::SetDepthWrite(false);
 			break;
+		case DepthMode::kTestAndWrite:
+			Command::EnableDepth();
+			Command::SetDepthWrite(true);
+			break;
 	}
 }
 

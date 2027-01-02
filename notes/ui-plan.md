@@ -70,7 +70,8 @@ void SubmitScreenSpaceCanvases(Scene& scene, glm::vec2 target_size, MouseTarget&
 ```
 
 This goes through the elements of `CanvasLayout` and submits those that `filter` lets through, with the entity as id. An
-element submits its rect or, if all it draws is text, one rect per line.
+element submits its rect or, if all it draws is text or a `Line2DComponent`, one rect per line of text and the strip that
+the line covers.
 
 The filter is a predicate and not an enum, so the engine does not have to know what "editing" is:
 

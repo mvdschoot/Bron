@@ -41,6 +41,15 @@ std::vector<QuadPrimitive> ToQuads(const Scene& scene, const std::vector<LayoutE
 										  .entity_id = entity_id});
 		}
 
+		// Not through LineBatcher: that would take the line out of the canvas's draw order.
+		if (const Line2DComponent* line = scene.reg.try_get<Line2DComponent>(entity)) {
+			quads.push_back(QuadPrimitive{.transform = transform * line->UnitSquareToLine(rect),
+										  .color = line->color,
+										  .texture = nullptr,
+										  .uv_rect = {0.0f, 0.0f, 1.0f, 1.0f},
+										  .entity_id = entity_id});
+		}
+
 		if (const Text2DComponent* text = scene.reg.try_get<Text2DComponent>(entity)) {
 			// Null for a deleted font, or a memory-only one from a previous session.
 			const Ref<assets::FontAsset> font = assets::AssetManager::Instance().Get<assets::FontAsset>(text->font);
@@ -79,11 +88,11 @@ void SceneRenderer::Init() {
 void SceneRenderer::Draw(Scene& scene, const CameraView& view, const glm::vec2 target_size) {
 	BR_PROFILE_FUNCTION();
 
-	DrawWorld(scene, view);
+	DrawWorld(scene, view, target_size);
 	DrawScreen(scene, target_size);
 }
 
-void SceneRenderer::DrawWorld(Scene& scene, const CameraView& view) {
+void SceneRenderer::DrawWorld(Scene& scene, const CameraView& view, const glm::vec2 target_size) {
 	MeshDrawer::Begin(view);
 
 	for (auto [entity, light]: scene.reg.view<PointLightComponent>().each())
@@ -103,6 +112,20 @@ void SceneRenderer::DrawWorld(Scene& scene, const CameraView& view) {
 	}
 
 	MeshDrawer::End();
+
+	LineBatcher::Begin(view, target_size, DepthMode::kTestAndWrite);
+	for (auto [entity, line]: scene.reg.view<Line3DComponent>().each()) {
+		if (!scene.IsVisible(entity))
+			continue;
+
+		const glm::mat4 transform = scene.WorldTransform(entity);
+		LineBatcher::Submit(LinePrimitive{.a = glm::vec3(transform * glm::vec4(line.start, 1.0f)),
+										  .b = glm::vec3(transform * glm::vec4(line.end, 1.0f)),
+										  .color = line.color,
+										  .thickness_px = line.thickness_px,
+										  .entity_id = static_cast<i32>(entity)});
+	}
+	LineBatcher::End();
 
 	QuadBatcher::Begin(view, DepthMode::kOff);
 	for (const auto [entity, canvas]: scene.reg.view<const CanvasComponent>().each()) {

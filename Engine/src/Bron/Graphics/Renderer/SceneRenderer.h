@@ -21,8 +21,8 @@ public:
 	/// Both passes, for an application that adds nothing in between.
 	static void Draw(Scene& scene, const CameraView& view, glm::vec2 target_size);
 
-	/// Meshes, then world-space canvases.
-	static void DrawWorld(Scene& scene, const CameraView& view);
+	/// Meshes, lines, then world-space canvases.
+	static void DrawWorld(Scene& scene, const CameraView& view, glm::vec2 target_size);
 
 	/// Screen-space canvases.
 	static void DrawScreen(Scene& scene, glm::vec2 target_size);

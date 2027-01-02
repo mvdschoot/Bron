@@ -81,6 +81,15 @@ void DrawPointLight(EditorContext& context, Scene& scene, const entt::entity ent
 	ColorEdit3("Color", value_ptr(scene.reg.get<PointLightComponent>(entity).color));
 }
 
+void DrawLine3d(EditorContext& context, Scene& scene, const entt::entity entity) {
+	Line3DComponent& line = scene.reg.get<Line3DComponent>(entity);
+
+	DragFloat3("Start", value_ptr(line.start), 0.05f);
+	DragFloat3("End", value_ptr(line.end), 0.05f);
+	DragFloat("Thickness (screen pixels)", &line.thickness_px, 0.1f, 0.0f, FLT_MAX);
+	ColorEdit4("Color", value_ptr(line.color));
+}
+
 void DrawVisibility(EditorContext& context, Scene& scene, const entt::entity entity) {
 	Checkbox("Visible", &scene.reg.get<VisibilityComponent>(entity).visible);
 }
@@ -193,6 +202,15 @@ void DrawBox2d(EditorContext& context, Scene& scene, const entt::entity entity) 
 	ColorEdit4("Color", value_ptr(scene.reg.get<Box2DComponent>(entity).color));
 }
 
+void DrawLine2d(EditorContext& context, Scene& scene, const entt::entity entity) {
+	Line2DComponent& line = scene.reg.get<Line2DComponent>(entity);
+
+	DragFloat2("Start", value_ptr(line.start), 0.01f);
+	DragFloat2("End", value_ptr(line.end), 0.01f);
+	DragFloat("Thickness (canvas pixels)", &line.thickness, 0.1f, 0.0f, FLT_MAX);
+	ColorEdit4("Color", value_ptr(line.color));
+}
+
 void DrawText2d(EditorContext& context, Scene& scene, const entt::entity entity) {
 	Text2DComponent& text = scene.reg.get<Text2DComponent>(entity);
 
@@ -277,6 +295,8 @@ std::vector<ComponentMeta> Build() {
 
 	Register<PointLightComponent>(components, "Light", DrawPointLight);
 
+	Register<Line3DComponent>(components, "3D Line", DrawLine3d);
+
 	Register<CameraComponent>(components, "Camera", DrawCamera);
 
 	Register<ScriptComponent>(components, "Script", DrawScript);
@@ -285,6 +305,7 @@ std::vector<ComponentMeta> Build() {
 	Register<RectTransformComponent>(components, "2D Transform", DrawRectTransform);
 	Register<Text2DComponent>(components, "2D Text", DrawText2d);
 	Register<Box2DComponent>(components, "2D Box", DrawBox2d);
+	Register<Line2DComponent>(components, "2D Line", DrawLine2d);
 
 	return components;
 }

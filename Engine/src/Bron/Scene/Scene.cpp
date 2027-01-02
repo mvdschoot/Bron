@@ -177,6 +177,12 @@ entt::entity Scene::CreatePointLight() {
 	return e;
 }
 
+entt::entity Scene::CreateLine3D() {
+	const entt::entity e = Create3DEntity();
+	AddComponent<Line3DComponent>(e);
+	return e;
+}
+
 entt::entity Scene::CreateCanvas() {
 	entt::entity e = Create3DEntity();
 	reg.get<TagComponent>(e).name = std::format("Canvas #{}", static_cast<u64>(e));
@@ -194,6 +200,12 @@ entt::entity Scene::CreateText(entt::entity parent, assets::AssetHandle font) {
 entt::entity Scene::CreateBox(entt::entity parent) {
 	entt::entity e = Create2DEntity(parent);
 	AddComponent<Box2DComponent>(e);
+	return e;
+}
+
+entt::entity Scene::CreateLine2D(const entt::entity parent) {
+	const entt::entity e = Create2DEntity(parent);
+	AddComponent<Line2DComponent>(e);
 	return e;
 }
 

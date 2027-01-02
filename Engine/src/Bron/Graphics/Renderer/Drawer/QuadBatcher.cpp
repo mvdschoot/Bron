@@ -125,6 +125,9 @@ void QuadBatcher::Begin(const CameraView& view, const DepthMode depth) {
 			Command::EnableDepth();
 			Command::SetDepthWrite(false);
 			break;
+		case DepthMode::kTestAndWrite:
+			BR_CORE_ASSERT(false, "Quads are blended, so they may not write depth");
+			break;
 	}
 }
 

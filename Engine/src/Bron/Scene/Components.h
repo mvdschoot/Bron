@@ -183,6 +183,25 @@ struct ComponentTraits<PointLightComponent> : DefaultComponentTraits {
 };
 
 // --------------------------------------------------------------------
+// Line3D
+// --------------------------------------------------------------------
+
+struct Line3DComponent {
+	glm::vec3 start{0.0f};
+	glm::vec3 end{1.0f, 0.0f, 0.0f};
+	glm::vec4 color{1.0f};
+	// Screen pixels, so the line is as thick far away as it is close by.
+	float thickness_px = 2.0f;
+
+	NLOHMANN_DEFINE_TYPE_INTRUSIVE(Line3DComponent, start, end, color, thickness_px)
+};
+
+template<>
+struct ComponentTraits<Line3DComponent> : DefaultComponentTraits {
+	using Requires = ComponentList<TransformComponent>;
+};
+
+// --------------------------------------------------------------------
 // Visibility
 // --------------------------------------------------------------------
 
@@ -369,12 +388,36 @@ struct ComponentTraits<Box2DComponent> : DefaultComponentTraits {
 };
 
 // --------------------------------------------------------------------
+// Line2D
+// --------------------------------------------------------------------
+
+struct Line2DComponent {
+	// Fractions of the entity's rect: (0, 0) its bottom-left, (1, 1) its top-right.
+	glm::vec2 start{0.0f, 0.5f};
+	glm::vec2 end{1.0f, 0.5f};
+	glm::vec4 color{1.0f};
+	// Canvas pixels, so it scales along with the rest of the canvas.
+	float thickness = 2.0f;
+
+	NLOHMANN_DEFINE_TYPE_INTRUSIVE(Line2DComponent, start, end, color, thickness)
+
+	// A line is drawn as a thin rotated rectangle. This is the matrix that stretches and turns the square
+	// (0, 0)-(1, 1) into that rectangle: its x runs from start to end, its y across the thickness.
+	[[nodiscard]] glm::mat4 UnitSquareToLine(const Box2D& rect) const;
+};
+
+template<>
+struct ComponentTraits<Line2DComponent> : DefaultComponentTraits {
+	using Requires = ComponentList<RectTransformComponent>;
+};
+
+// --------------------------------------------------------------------
 // All Components
 // --------------------------------------------------------------------
 
 using AllComponents =
 		ComponentList<IDComponent, TagComponent, TransformComponent, HierarchyComponent, MeshMaterialComponent,
-					  PointLightComponent, VisibilityComponent, CameraComponent, ScriptComponent, CanvasComponent,
-					  RectTransformComponent, Text2DComponent, Box2DComponent>;
+					  PointLightComponent, Line3DComponent, VisibilityComponent, CameraComponent, ScriptComponent,
+					  CanvasComponent, RectTransformComponent, Text2DComponent, Box2DComponent, Line2DComponent>;
 
 } // namespace bron

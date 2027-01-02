@@ -114,7 +114,7 @@ void ViewportPanel::OnUpdate(const Timestep ts) {
 			.editor = context_, .scene = scene, .view = view_, .target_size = target_size, .playing = playing};
 
 	if (scene)
-		SceneRenderer::DrawWorld(*scene, view_);
+		SceneRenderer::DrawWorld(*scene, view_, target_size);
 
 	for (const Scope<ViewportOverlay>& overlay: overlays_)
 		overlay->DrawWorld(overlay_context);

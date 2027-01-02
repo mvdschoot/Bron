@@ -56,4 +56,19 @@ glm::mat4 RectTransformComponent::Local(const Box2D& rect) const {
 	local = glm::scale(local, {scale, 1.0f});
 	return glm::translate(local, -origin);
 }
+
+glm::mat4 Line2DComponent::UnitSquareToLine(const Box2D& rect) const {
+	const glm::vec2 size = rect.max - rect.min;
+	const glm::vec2 from = rect.min + start * size;
+	const glm::vec2 along = rect.min + end * size - from;
+
+	const float length = glm::length(along);
+	const glm::vec2 across = length > 0.0f ? glm::vec2(-along.y, along.x) / length * thickness : glm::vec2(0.0f);
+
+	glm::mat4 placement(1.0f);
+	placement[0] = glm::vec4(along, 0.0f, 0.0f);
+	placement[1] = glm::vec4(across, 0.0f, 0.0f);
+	placement[3] = glm::vec4(from - across * 0.5f, 0.0f, 1.0f);
+	return placement;
+}
 } // namespace bron

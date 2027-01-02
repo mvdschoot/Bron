@@ -47,6 +47,10 @@ void WriteEntity(const Scene& scene, const entt::entity entity, nlohmann::json& 
 		entry["pointLight"] = *light;
 	}
 
+	if (const Line3DComponent* line = reg.try_get<Line3DComponent>(entity)) {
+		entry["line3d"] = *line;
+	}
+
 	if (const MeshMaterialComponent* mesh = reg.try_get<MeshMaterialComponent>(entity)) {
 		entry["mesh"] = *mesh;
 	}
@@ -73,6 +77,10 @@ void WriteEntity(const Scene& scene, const entt::entity entity, nlohmann::json& 
 
 	if (const Box2DComponent* box = reg.try_get<Box2DComponent>(entity)) {
 		entry["box2d"] = *box;
+	}
+
+	if (const Line2DComponent* line = reg.try_get<Line2DComponent>(entity)) {
+		entry["line2d"] = *line;
 	}
 
 	out.push_back(std::move(entry));
@@ -155,6 +163,10 @@ void Serialization::DeserializeScene(Scene& scene, const std::filesystem::path& 
 			scene.reg.emplace<PointLightComponent>(entity, entry.at("pointLight").get<PointLightComponent>());
 		}
 
+		if (entry.contains("line3d")) {
+			scene.reg.emplace<Line3DComponent>(entity, entry.at("line3d").get<Line3DComponent>());
+		}
+
 		if (entry.contains("camera")) {
 			scene.reg.emplace<CameraComponent>(entity, entry.at("camera").get<CameraComponent>());
 		}
@@ -181,6 +193,10 @@ void Serialization::DeserializeScene(Scene& scene, const std::filesystem::path& 
 
 		if (entry.contains("box2d")) {
 			scene.reg.emplace<Box2DComponent>(entity, entry.at("box2d").get<Box2DComponent>());
+		}
+
+		if (entry.contains("line2d")) {
+			scene.reg.emplace<Line2DComponent>(entity, entry.at("line2d").get<Line2DComponent>());
 		}
 
 		by_id.emplace(entry.at("id").get<std::string>(), entity);
